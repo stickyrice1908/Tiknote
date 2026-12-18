@@ -41,6 +41,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ld{text-align:center;color:var(--mut);padding:48px 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #bkBtn.warn{box-shadow:inset 0 0 0 2px var(--acc)}
+.ver{display:inline-block;vertical-align:middle;font-size:13px;font-weight:600;letter-spacing:0;color:var(--mut);background:var(--chip);border-radius:999px;padding:3px 10px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -84,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note</div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v6 · 18 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
