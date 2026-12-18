@@ -661,7 +661,13 @@ let lastW=0;const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientW
 function keepPage(fn){const sl=cfg.pageMode==='v'?pagesEl.children[S.pi]:null;if(!sl||!sl.offsetHeight){fn();return}
   const st=stage.getBoundingClientRect().top,f=(st-sl.getBoundingClientRect().top)/sl.offsetHeight;fn();
   const s2=pagesEl.children[S.pi];if(!s2)return;S.holdPg=Date.now();stage.scrollTop+=s2.getBoundingClientRect().top-stage.getBoundingClientRect().top+f*s2.offsetHeight}
-function zoomTo(z){const oh=wrap.offsetHeight||1,ry=(stage.scrollTop+stage.clientHeight/2)/oh;S.zoom=clamp(z,.4,3);layout();if(cfg.pageMode!=='v')stage.scrollTop=ry*wrap.offsetHeight-stage.clientHeight/2;else{const sl=$('#pages').children[S.pi];if(sl)sl.scrollIntoView({block:'start'})}stage.scrollLeft=Math.max(0,(wrap.offsetWidth-stage.clientWidth)/2)}
+function zoomTo(z){const r=stage.getBoundingClientRect(),A=anchorAt(r.left+r.width/2,r.top+r.height/2);S.zoom=clamp(z,.4,3);layout();restoreAnchor(A)}
+/* keep the same spot of the same page under the finger / screen centre while zooming */
+function anchorAt(cx,cy){const els=cfg.pageMode==='v'?[...pagesEl.children]:[wrap];let i=0,best=1e9;
+  els.forEach((e,j)=>{const r=e.getBoundingClientRect(),d=cy<r.top?r.top-cy:cy>r.bottom?cy-r.bottom:0;if(d<best){best=d;i=j}});
+  const r=els[i]?els[i].getBoundingClientRect():{left:0,top:0};return{i,ux:(cx-r.left)/S.s,uy:(cy-r.top)/S.s,cx,cy}}
+function restoreAnchor(A){const e=cfg.pageMode==='v'?pagesEl.children[A.i]:wrap;if(!e)return;S.holdPg=Date.now();const r=e.getBoundingClientRect();
+  stage.scrollLeft+=r.left+A.ux*S.s-A.cx;stage.scrollTop+=r.top+A.uy*S.s-A.cy;S.holdPg=Date.now()}
 const IMG=new Map();function img(a){let im=IMG.get(a);if(!im){im=new Image();blobSrc(im,a);IMG.set(a,im)}return im}
 const ready=im=>im.complete&&im.naturalWidth?Promise.resolve():new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})});
 function drawBg(ctx=bx,pg=cur(),sc=S.s*S.r){
@@ -1104,13 +1110,13 @@ function setPageMode(m){cfg.pageMode=m;saveCfg();if(cur()&&cur().loaded){layout(
 const fingers=e=>[...e.touches].filter(t=>t.touchType!=='stylus');
 stage.addEventListener('touchstart',e=>{const f=fingers(e);
   if(f.length===2&&!act){const sr=stage.getBoundingClientRect(),cx=(f[0].clientX+f[1].clientX)/2,cy=(f[0].clientY+f[1].clientY)/2;
-    S.pinch={d0:Math.hypot(f[0].clientX-f[1].clientX,f[0].clientY-f[1].clientY),k:1,cx:cx-sr.left,cy:cy-sr.top,sl:stage.scrollLeft,st:stage.scrollTop,on:false};S.swipe=null}
+    S.pinch={d0:Math.hypot(f[0].clientX-f[1].clientX,f[0].clientY-f[1].clientY),k:1,cx:cx-sr.left,cy:cy-sr.top,sl:stage.scrollLeft,st:stage.scrollTop,on:false,A:anchorAt(cx,cy)};S.swipe=null}
   else if(f.length===1&&!S.pinch)S.swipe={x:f[0].clientX,y:f[0].clientY,t:performance.now()};else S.swipe=null},{passive:true});
 stage.addEventListener('touchmove',e=>{const P=S.pinch,f=fingers(e);if(!P||f.length<2)return;const d=Math.hypot(f[0].clientX-f[1].clientX,f[0].clientY-f[1].clientY);P.k=d/P.d0;
-  if(!P.on&&Math.abs(P.k-1)>.06)P.on=true;if(!P.on)return;e.preventDefault();const k=clamp(S.zoom*P.k,.4,3)/S.zoom;P.k=k;
+  if(!P.on&&Math.abs(P.k-1)>.06){P.on=true;const sr=stage.getBoundingClientRect(),cx=(f[0].clientX+f[1].clientX)/2,cy=(f[0].clientY+f[1].clientY)/2;P.cx=cx-sr.left;P.cy=cy-sr.top;P.sl=stage.scrollLeft;P.st=stage.scrollTop;P.A=anchorAt(cx,cy)}if(!P.on)return;e.preventDefault();const k=clamp(S.zoom*P.k,.4,3)/S.zoom;P.k=k;
   pagesEl.style.transformOrigin=`${P.sl+P.cx-pagesEl.offsetLeft}px ${P.st+P.cy-pagesEl.offsetTop}px`;pagesEl.style.transform=`scale(${k})`},{passive:false});
 stage.addEventListener('touchend',e=>{
-  const P=S.pinch;if(P&&fingers(e).length<2){S.pinch=null;pagesEl.style.transform='';if(P.on){const o=S.s;S.zoom=clamp(S.zoom*P.k,.4,3);layout();const q=S.s/o;stage.scrollLeft=(P.sl+P.cx)*q-P.cx;stage.scrollTop=(P.st+P.cy)*q-P.cy;if(tf)tf.moved=true}}
+  const P=S.pinch;if(P&&fingers(e).length<2){S.pinch=null;pagesEl.style.transform='';if(P.on){stage.scrollLeft=P.sl;stage.scrollTop=P.st;S.zoom=clamp(S.zoom*P.k,.4,3);layout();restoreAnchor(P.A);if(tf)tf.moved=true}}
   const w=S.swipe;if(w&&!e.touches.length&&cfg.pageMode==='h'&&cfg.pencil){S.swipe=null;const t=e.changedTouches[0];if(!t)return;const dx=t.clientX-w.x,dy=t.clientY-w.y;
     if(Math.abs(dx)>80&&Math.abs(dx)>2*Math.abs(dy)&&performance.now()-w.t<700){const max=stage.scrollWidth-stage.clientWidth;
       if(dx<0&&stage.scrollLeft>=max-2&&S.pi<S.pages.length-1)goPage(S.pi+1).then(()=>wrap.animate([{transform:'translateX(60px)',opacity:.4},{transform:'none',opacity:1}],{duration:180}));
