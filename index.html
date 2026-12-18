@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#fbfaf7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
 <title>TikNote</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -199,7 +199,21 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .selbox{position:absolute;border:1.5px dashed #2f6fde;border-radius:6px;background:rgba(47,111,222,.05)}
 .selbar{position:absolute;left:0;bottom:100%;transform-origin:0 100%;display:flex;gap:6px;pointer-events:auto;padding-bottom:8px;white-space:nowrap}
 .selbar.below{bottom:auto;top:100%;transform-origin:0 0;padding:8px 0 0}
-.selbar button{background:#1d1f21;color:#fff;border-radius:10px;padding:9px 14px;font-size:15px}
+.selbar{padding-bottom:10px}.selbar.below{padding:10px 0 0}
+.sbp{display:flex;align-items:center;gap:2px;background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:5px 8px;box-shadow:0 6px 22px rgba(0,0,0,.16)}
+.sbp button{min-width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);padding:0 6px;font-size:16px}
+.sbp button:active{background:var(--chip)}.sbp .del{color:#d0312d}
+.sbp .sep{width:1px;height:28px;background:var(--line);margin:0 4px;flex:none}
+.sbp .cd{width:30px;height:30px;min-width:0;padding:0;border-radius:50%;background:var(--c);margin:0 7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);color:#fff}
+.sbp .cd svg{width:14px;height:14px;stroke-width:2.6}
+.sbp .num{background:var(--chip);border-radius:999px;min-width:52px;font-weight:600}
+.sbp .aa{font-size:20px}
+.fpick{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px}
+.fpick button{display:flex;align-items:baseline;gap:12px;text-align:left;padding:8px 12px;border-radius:9px;min-height:48px}
+.fpick button[aria-pressed=true]{background:var(--chip);box-shadow:inset 0 0 0 2px var(--ink)}
+.fpick small{font-size:13px;opacity:.6;min-width:96px;font-family:system-ui,sans-serif}.fpick span{font-size:21px}
+.cpick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:4px 2px}
+.cpick button.sw{width:40px;height:40px}.cpick .keep{height:40px;padding:0 14px;border-radius:999px;background:var(--chip);font-size:15px}.cpick .keep[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
 .rh{position:absolute;right:-12px;bottom:-12px;width:24px;height:24px;border-radius:50%;background:#2f6fde;border:3px solid #fff}
 #edMsg{position:absolute;inset:0}
 .pbar{background:var(--bar);border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:4px 10px max(4px,env(safe-area-inset-bottom))}
@@ -316,6 +330,12 @@ redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>',
 more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
 next:'<path d="M9 5l7 7-7 7"/>',home:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',close:'<path d="M7 7l10 10M17 7L7 17"/>',
+cut:'<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.5L20 17M8.2 15.5L20 7"/>',
+dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 013 13.5v-9A1.5 1.5 0 014.5 3h9A1.5 1.5 0 0115 4.5V5"/><path d="M14 11v6M11 14h6"/>',
+trash:'<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>',
+tedit:'<path d="M4 7V5h10v2"/><path d="M9 5v14"/><path d="M7 19h4"/><path d="M17 6c1 0 2 .5 2 1.5V17c0 1-1 1.5-2 1.5M21 6c-1 0-2 .5-2 1.5M21 18.5c-1 0-2-.5-2-1.5M17.5 12h3"/>',
+chev:'<path d="M7 10l5 5 5-5"/>',
+more2:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="16" cy="12" r=".9"/>',
 side:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path d="M5 8h2M5 11h2M5 14h2"/>'
 };
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -544,7 +564,7 @@ function renderBar2(){
   if(t==='tik'||t==='pen'||t==='shape')h+=wdH(PW,S.penW,'pw',1);
   if(t==='hl')h+=swH(cfg.hlFavs,S.hlC,'hc')+'<button class="sw add" data-pal="hl" data-menu aria-label="สีเพิ่มเติม">+</button>'+wdH(HW,S.hlW,'hw',5);
   if(t==='eraser')h+='<span class="hint">ลากผ่านลายมือหรือตัวพิมพ์ที่ต้องการลบ</span>';
-  if(t==='lasso')h+=`<div class="seg" role="group" aria-label="รูปแบบการเลือก"><button data-ss="rect" aria-pressed="${cfg.selShape!=='free'}">กรอบสี่เหลี่ยม</button><button data-ss="free" aria-pressed="${cfg.selShape==='free'}">วาดวงอิสระ</button></div><span class="hint">ลากรอบข้อความ/รูป แล้วลากย้าย</span>`;
+  if(t==='lasso')h+=`<div class="seg" role="group" aria-label="รูปแบบการเลือก"><button data-ss="rect" aria-pressed="${cfg.selShape!=='free'}">กรอบสี่เหลี่ยม</button><button data-ss="free" aria-pressed="${cfg.selShape==='free'}">วาดวงอิสระ</button></div><span class="hint">ลากรอบข้อความ/รูป แล้วลากย้าย</span>`+(S.clip?'<button class="fb" data-paste>วาง</button>':'');
   if(t==='text')h+='<span class="hint">แตะหน้ากระดาษเพื่อพิมพ์</span>';
   if(t==='check')h+='<span class="hint">แตะหน้ากระดาษเพื่อเพิ่มเช็กลิสต์ · Enter = ข้อใหม่</span>';
   h+=`<span class="sp"></span><span class="hint" id="busy"></span><div class="zm"><button class="ib" data-z="-1" aria-label="ย่อ">${ic('minus')}</button><button class="zv" data-z="0" aria-label="พอดีความกว้าง">${Math.round(S.zoom*100)}%</button><button class="ib" data-z="1" aria-label="ขยาย">${ic('plus')}</button></div>`;
@@ -555,6 +575,7 @@ $('#menu').addEventListener('pointerdown',e=>e.preventDefault());
 $('#b2').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.l){S.lang=d.l;renderBar2();if(TK.g)flushTik()}
+  else if(d.paste!=null)pasteClip();
   else if(d.ss){cfg.selShape=d.ss;saveCfg();renderBar2()}
   else if(d.shp){cfg.shape=d.shp;saveCfg();renderBar2()}else if(d.fill){cfg.fill=d.fill;saveCfg();renderBar2()}
   else if(d.pal)openPalette(b,d.pal);
@@ -562,7 +583,7 @@ $('#b2').addEventListener('click',e=>{
   else if(d.hc&&d.hc===S.hlC)openPalette(b,'hl');
   else if(d.pc){S.penC=d.pc;cfg.penC=d.pc;saveCfg();applyStyle('color',d.pc);renderBar2()}else if(d.pw){S.penW=+d.pw;cfg.penW=S.penW;saveCfg();renderBar2()}
   else if(d.hc){S.hlC=d.hc;cfg.hlC=d.hc;saveCfg();renderBar2()}else if(d.hw){S.hlW=+d.hw;cfg.hlW=S.hlW;saveCfg();renderBar2()}
-  else if(d.fontbtn!=null)menu(b,FONTS.map(f=>[f+'  ·  สวัสดีค่ะ Aa',()=>{cfg.font=f;saveCfg();applyStyle('font',f);renderBar2()},false,f]));
+  else if(d.fontbtn!=null)menu(b,FONTS.map(f=>[f+'  ·  '+FSAMPLE,()=>{cfg.font=f;saveCfg();applyStyle('font',f);renderBar2()},false,f]));
   else if(d.sizebtn!=null)menu(b,SIZES.map(s=>[(s===cfg.size?'✓ ':'')+'ขนาด '+s,()=>{cfg.size=s;saveCfg();applyStyle('size',s);renderBar2()}]));
   else if(d.z!=null)zoomTo(d.z==='0'?1:S.zoom+(+d.z)*0.25);
 });
@@ -844,13 +865,58 @@ function renderSel(){
   const o=lay.querySelector('.selbox');if(o)o.remove();const s=S.sel;if(!s)return;const b=s.box;
   const d=el('div','selbox');Object.assign(d.style,{left:b[0]+'px',top:b[1]+'px',width:(b[2]-b[0])+'px',height:(b[3]-b[1])+'px'});
   const bar=el('div','selbar'+(b[1]<70/S.s?' below':''));bar.style.transform=`scale(${1/S.s})`;
-  const add=(t,fn)=>{const x=el('button','',t);x.onclick=e=>{e.stopPropagation();fn()};bar.append(x)};
-  if(s.one&&s.one.type==='tik'){add('แก้ข้อความ',()=>openPop(s.one));add('คืนลายมือ',()=>revertAll(s.one))}
-  if([...s.st].some(x=>x.k==='p')&&S.sample&&cfg.engine==='claude')add('แปลงเป็นตัวพิมพ์',convertSel);
-  add('ทำสำเนา',dupSel);add('ลบ',delSel);d.append(bar);
+  bar.append(selPill(s));d.append(bar);
   if(s.img){const h=el('i','rh');h.style.transform=`scale(${1/S.s})`;d.append(h)}
   lay.append(d);
 }
+const FSAMPLE='สวัสดีค่ะ Aa 123';
+function selTexts(){return S.sel?[...S.sel.it].filter(i=>i.type==='text'||i.type==='tik'||i.type==='check'):[]}
+function selPill(s){
+  const p=el('div','sbp'),tx=selTexts(),ink=[...s.st].filter(x=>x.k!=='h');
+  const btn=(html,label,fn,cls)=>{const x=el('button',cls||'');x.innerHTML=html;x.setAttribute('aria-label',label);x.title=label;x.setAttribute('data-menu','');x.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()});x.onclick=e=>{e.stopPropagation();fn(x)};p.append(x);return x};
+  const sep=()=>{if(p.lastChild&&!p.lastChild.classList.contains('sep'))p.append(el('i','sep'))};
+  const one=s.one;
+  if([...s.st].some(x=>x.k==='p')&&S.sample&&cfg.engine==='claude'){btn(ic('tik'),'แปลงเป็นตัวพิมพ์',convertSel);sep()}
+  if(tx.length||ink.length){const c0=tx.length?okC(tx[0].color):okC(ink[0].c);const cb=btn(ic('chev'),'เปลี่ยนสี',selColorPop,'cd');cb.style.setProperty('--c',c0);cb.style.color=lum(c0)>.6?'#1d1f21':'#fff'}
+  if(tx.length){const sz=tx[0].size||cfg.size;btn(String(sz),'ขนาดตัวอักษร',b=>menu(b,SIZES.map(v=>[(v===sz?'✓ ':'')+'ขนาด '+v,()=>applyStyle('size',v)])),'num');
+    const f0=tx[0].font||'Sarabun';const fb=btn('Aa','ฟอนต์',b=>menu(b,FONTS.map(f=>[(f===f0?'✓ ':'')+f+'  ·  '+FSAMPLE,()=>applyStyle('font',f),false,f])),'aa');fb.style.fontFamily=ff(f0)}
+  else if(ink.length){const w0=ink[0].w;btn(ic('pen'),'ความหนาเส้น',b=>menu(b,PW.map((w,i)=>[(Math.abs(w-w0)<.01?'✓ ':'')+['เส้นบาง','เส้นกลาง','เส้นหนา'][i],()=>selRestroke({w})])))}
+  sep();
+  if(one&&(one.type==='text'||one.type==='check'))btn(ic('tedit'),'แก้ข้อความ',()=>editItem(one));
+  else if(one&&one.type==='tik')btn(ic('tedit'),'แก้ข้อความ',()=>openPop(one));
+  btn(ic('cut'),'ตัด',()=>{copySel();delSel();toast('ตัดแล้ว · เลือกเครื่องมือเลือก แล้วกด “วาง”')});
+  btn(ic('dup'),'ทำสำเนา',dupSel);
+  btn(ic('trash'),'ลบ',delSel,'del');
+  btn(ic('more2'),'เพิ่มเติม',b=>{const l=[['คัดลอก',()=>{copySel();toast('คัดลอกแล้ว')}]];
+    if(S.clip)l.push(['วาง',pasteClip]);
+    if(s.it.size)l.push(['นำมาไว้ด้านหน้า',()=>selOrder(1)],['ส่งไปไว้ด้านหลัง',()=>selOrder(-1)]);
+    if(one&&one.type==='tik')l.push(['คืนเป็นลายมือ',()=>revertAll(one)]);
+    menu(b,l)});
+  return p;
+}
+function lum(c){const n=parseInt(okC(c).slice(1,7).padEnd(6,'0'),16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
+function editItem(it){setTool('text');const e=elOf(it.id);if(!e)return;if(it.type==='check')for(const x of e.querySelectorAll('.tx'))ce(x);else ce(e);focusEnd(it.type==='text'?e:e.querySelector('.tx:last-of-type')||e.querySelector('.tx'))}
+function selRestroke(o){const s=S.sel,pg=cur();if(!s)return;snap();const ns=new Set();
+  pg.strokes=pg.strokes.map(st=>{if(!s.st.has(st))return st;if(st.k==='h'){ns.add(st);return st}const n=mk(st.k,o.c||st.c,o.w||st.w,st.p);ns.add(n);return n});
+  s.st=ns;drawInk();dirty(pg);s.box=selBox();renderSel()}
+function setSelColor(c){const s=S.sel;if(!s)return;const pg=cur();snap();
+  for(const it of selTexts()){it.color=c;const e=elOf(it.id);if(e)e.style.color=okC(c)}
+  const ns=new Set();pg.strokes=pg.strokes.map(st=>{if(!s.st.has(st))return st;if(st.k==='h'){ns.add(st);return st}const n=mk(st.k,c,st.w,st.p);ns.add(n);return n});s.st=ns;
+  cfg.hist=[c,...cfg.hist.filter(x=>x!==c)].slice(0,16);saveCfg();drawInk();dirty(pg);s.box=selBox();renderSel()}
+function selColorPop(btn){
+  closePop();const pop=$('#pop');const tx=selTexts(),ink=[...S.sel.st].filter(x=>x.k!=='h');const curC=(tx.length?okC(tx[0].color):ink.length?okC(ink[0].c):'').toLowerCase();
+  const grid=cols=>{const g=el('div','pal');for(const c of cols){const b=el('button');b.style.setProperty('--c',c);b.setAttribute('aria-label','สี '+c);b.setAttribute('aria-pressed',c.toLowerCase()===curC);b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{setSelColor(c);closePop()};g.append(b)}return g};
+  pop.append(el('div','ph','สีที่ใช้บ่อย'),grid(cfg.favs));
+  if(cfg.hist.length)pop.append(el('div','ph','สีที่เคยใช้'),grid(cfg.hist.filter(c=>!cfg.favs.includes(c)).slice(0,8)));
+  pop.append(el('div','ph','สีทั้งหมด'),grid(PAL));
+  pop.hidden=false;const r=btn.getBoundingClientRect();pop.style.top=(r.bottom+8+pop.offsetHeight<innerHeight?r.bottom+8:Math.max(8,r.top-pop.offsetHeight-8))+'px';pop.style.left=clamp(r.left-20,8,innerWidth-pop.offsetWidth-8)+'px';
+}
+function copySel(){const s=S.sel;if(!s)return;S.clip={nb:S.nb,st:[...s.st].map(x=>({k:x.k,c:x.c,w:x.w,p:x.p.slice()})),it:[...s.it].map(i=>JSON.parse(JSON.stringify(i)))};renderBar2()}
+function pasteClip(){const c=S.clip,pg=cur();if(!c||!pg||!pg.loaded)return;if(S.tool!=='lasso')setTool('lasso');snap();const ns=new Set(),ni=new Set();
+  for(const x of c.st){const p=x.p.slice();for(let i=0;i<p.length;i+=3){p[i]+=24;p[i+1]+=24}const n=mk(x.k,x.c,x.w,p);pg.strokes.push(n);ns.add(n)}
+  for(const i0 of c.it){if(i0.type==='img'&&c.nb!==S.nb)continue;const i=JSON.parse(JSON.stringify(i0));i.id='it'+rid();i.x+=24;i.y+=24;pg.items.push(i);ni.add(i)}
+  S.sel=null;drawInk();renderItems();setSel(ns,ni);dirty(pg)}
+function selOrder(d){const s=S.sel,pg=cur();if(!s)return;snap();const a=pg.items.filter(i=>s.it.has(i)),b=pg.items.filter(i=>!s.it.has(i));pg.items=d>0?[...b,...a]:[...a,...b];renderItems();renderSel();dirty(pg)}
 function commitMove(){
   const s=S.sel,pg=cur(),dx=s.dx,dy=s.dy;s.dx=s.dy=0;snap();const ns=new Set();
   pg.strokes=pg.strokes.map(st=>{if(!s.st.has(st))return st;const p=st.p.slice();for(let i=0;i<p.length;i+=3){p[i]+=dx;p[i+1]+=dy}const n=mk(st.k,st.c,st.w,p);ns.add(n);return n});
@@ -1062,11 +1128,15 @@ function applyFlash(){const F=S.flash,pg=cur();if(!F||Date.now()>F.until||!pg)re
 function bulkTextDlg(){
   const nb=S.nb;if(!nb)return;
   dialog('จัดรูปแบบตัวพิมพ์ทั้งสมุด',b=>{
-    b.innerHTML='<p></p><label class="fl">สี<select id="bC"><option value="#007aff">น้ำเงิน GoodNotes</option><option value="#1d1f21">ดำ</option><option value="#1f4fd1">น้ำเงินเข้ม</option><option value="#d0312d">แดง</option><option value="">คงสีเดิม</option></select></label><label class="fl">ฟอนต์<select id="bF"><option value="">คงฟอนต์เดิม</option></select></label><label class="fl">ขนาด<select id="bS"><option value="">คงขนาดเดิม</option></select></label>';
+    b.innerHTML='<p></p><div class="fl">สี<div class="cpick" id="bC"></div></div><div class="fl">ฟอนต์<div class="fpick" id="bF"></div></div><label class="fl">ขนาด<select id="bS"><option value="">คงขนาดเดิม</option></select></label>';
+    const pick=(box,btns)=>{box.replaceChildren(...btns);for(const x of btns)x.addEventListener('click',()=>{for(const y of btns)y.setAttribute('aria-pressed',y===x);box.dataset.v=x.dataset.v})};
+    const cols=[...new Set(cfg.favs)];
+    pick($('#bC',b),[...cols.map(c=>{const x=el('button','sw');x.style.setProperty('--c',c);x.dataset.v=c;x.setAttribute('aria-label','สี '+c);x.setAttribute('aria-pressed','false');return x}),Object.assign(el('button','keep','คงสีเดิม'),{})].map(x=>{if(x.classList.contains('keep')){x.dataset.v='';x.setAttribute('aria-pressed','true')}return x}));$('#bC',b).dataset.v='';
+    pick($('#bF',b),['',...FONTS].map(f=>{const x=el('button');x.dataset.v=f;x.setAttribute('aria-pressed',String(!f));if(f)x.append(el('small','',f));else{const k=el('span','','คงฟอนต์เดิม');k.style.fontSize='16px';x.append(k)}if(f){const sp=el('span','',FSAMPLE);sp.style.fontFamily=ff(f);x.append(sp)}return x}));$('#bF',b).dataset.v='';
     b.querySelector('p').textContent=`ใช้กับตัวพิมพ์ทุกหน้าใน “${nb.title}” (ข้อความ เช็กลิสต์ และข้อความที่แปลงจากลายมือ) ลายมือไม่เปลี่ยน · ย้อนกลับไม่ได้`;
-    $('#bF',b).insertAdjacentHTML('beforeend',FONTS.map(f=>`<option>${f}</option>`).join(''));$('#bS',b).insertAdjacentHTML('beforeend',SIZES.map(s=>`<option>${s}</option>`).join(''));
+    $('#bS',b).insertAdjacentHTML('beforeend',SIZES.map(s=>`<option>${s}</option>`).join(''));
   },'ใช้กับทั้งสมุด',async b=>{
-    const c=$('#bC',b).value,f=$('#bF',b).value,sz=+$('#bS',b).value||0;closeDlg();if(!c&&!f&&!sz)return;
+    const c=$('#bC',b).dataset.v,f=$('#bF',b).dataset.v,sz=+$('#bS',b).value||0;closeDlg();if(!c&&!f&&!sz)return;
     if(cur()&&cur().loaded)cleanEmpty(cur());let n=0,fail=0;
     for(let i=0;i<S.pages.length;i++){const pg=S.pages[i];if(S.nb!==nb)return;toast(`กำลังปรับหน้า ${i+1}/${S.pages.length}…`,60000);
       if(!pg.loaded){try{const s=await S.store.loadPage(nb,pg);if(!pg.loaded)deser(pg,s)}catch(e){fail++;continue}}
