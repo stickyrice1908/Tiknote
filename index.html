@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v8 · 18 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v10 · 18 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -556,7 +556,7 @@ for(const [id,n] of [['sideBtn','side'],['back','back'],['undo','undo'],['redo',
 $('#pPrev').innerHTML=ic('back');
 function renderTools(){$('#tools').innerHTML=TOOLS.map(([k,l])=>`<button class="tb ${k}" data-t="${k}" aria-pressed="${S.tool===k}" aria-label="${l}">${ic(k)}<span>${l}</span></button>`).join('');stage.dataset.tool=S.tool}
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;if(t==='image'){if(!S.assets)return toast('แทรกรูปได้เมื่อเปิดแอปใน Claude');return $('#fImg').click()}setTool(t)});
-function setTool(t){if(cur()&&cur().loaded)cleanEmpty(cur());if(S.tool==='tik'&&t!=='tik')flushTik();if(t!=='lasso')clearSel();if(t!==S.tool){S.prevTool=S.tool}S.tool=t;cfg.tool=t;saveCfg();swapUi();for(const b of $('#tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);stage.dataset.tool=t;renderBar2();syncEditable()}
+function setTool(t){if(act)finishAct();if(S.pinch){S.pinch=null;pagesEl.style.transform=''}if(cur()&&cur().loaded)cleanEmpty(cur());if(S.tool==='tik'&&t!=='tik')flushTik();if(t!=='lasso')clearSel();if(t!==S.tool){S.prevTool=S.tool}S.tool=t;cfg.tool=t;saveCfg();swapUi();for(const b of $('#tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);stage.dataset.tool=t;renderBar2();syncEditable()}
 const swH=(arr,cur,k)=>arr.map(c=>`<button class="sw" data-${k}="${c}" style="--c:${c}" aria-label="สี" aria-pressed="${c===cur}"></button>`).join('');
 const wdH=(arr,cur,k,div)=>arr.map((w,i)=>`<button class="wd" data-${k}="${i}" aria-label="ขนาด ${i+1}" aria-pressed="${i===cur}"><i style="height:${Math.round(clamp(w/div*1.7,2,12))}px"></i></button>`).join('');
 function renderBar2(){
@@ -652,7 +652,7 @@ function layout(){
   const pg=cur();if(!pg||!stage.clientWidth)return;
   S.s=Math.max(.2,(stage.clientWidth-24)/W)*S.zoom;const cw=W*S.s,ch=pg.h*S.s;
   wrap.style.width=cw+'px';wrap.style.height=ch+'px';
-  const r=Math.min(devicePixelRatio||1,2,Math.sqrt(15e6/(cw*ch)));S.r=r;
+  const r=Math.min(devicePixelRatio||1,2,Math.sqrt(8e6/(cw*ch)));S.r=r;
   for(const c of [cBg,cInk,cLive]){c.width=Math.round(cw*r);c.height=Math.round(ch*r);c.style.width=cw+'px';c.style.height=ch+'px'}
   lay.style.width=W+'px';lay.style.height=pg.h+'px';lay.style.transform=`scale(${S.s})`;lay.style.fontFamily=ff('Sarabun');
   slotsSync();drawBg();drawInk();renderItems();const z=$('.zv');if(z)z.textContent=Math.round(S.zoom*100)+'%';
@@ -667,8 +667,13 @@ function zoomTo(z){const r=stage.getBoundingClientRect(),A=anchorAt(r.left+r.wid
 function anchorAt(cx,cy){const els=cfg.pageMode==='v'?[...pagesEl.children]:[wrap];let i=0,best=1e9;
   els.forEach((e,j)=>{const r=e.getBoundingClientRect(),d=cy<r.top?r.top-cy:cy>r.bottom?cy-r.bottom:0;if(d<best){best=d;i=j}});
   const r=els[i]?els[i].getBoundingClientRect():{left:0,top:0};return{i,ux:(cx-r.left)/S.s,uy:(cy-r.top)/S.s,cx,cy}}
-function restoreAnchor(A){const e=cfg.pageMode==='v'?pagesEl.children[A.i]:wrap;if(!e)return;S.holdPg=Date.now();const r=e.getBoundingClientRect();
-  stage.scrollLeft+=r.left+A.ux*S.s-A.cx;stage.scrollTop+=r.top+A.uy*S.s-A.cy;S.holdPg=Date.now()}
+function restoreAnchor(A){const e=cfg.pageMode==='v'?pagesEl.children[A.i]:wrap;if(!e)return;S.holdPg=Date.now();clearTimeout(scT);const r=e.getBoundingClientRect();
+  stage.scrollLeft+=r.left+A.ux*S.s-A.cx;stage.scrollTop+=r.top+A.uy*S.s-A.cy;S.holdPg=Date.now();
+  if(cfg.pageMode==='v'){keepInView(A.i);if(A.i!==S.pi&&S.pages[A.i])goPage(A.i,{keep:1})}}
+/* after zooming in the scrolling mode, stay on the page under the fingers: no blank gap or neighbouring page creeping in */
+function keepInView(i){const e=pagesEl.children[i];if(!e)return;const r=e.getBoundingClientRect(),v=stage.getBoundingClientRect(),vt=v.top+8,vb=v.bottom-8;let d=0;
+  if(r.height<=vb-vt)d=r.top<vt?r.top-vt:r.bottom>vb?r.bottom-vb:0;else d=r.top>vt?r.top-vt:r.bottom<vb?r.bottom-vb:0;
+  if(d){stage.scrollTop+=d;S.holdPg=Date.now()}}
 const IMG=new Map();function img(a){let im=IMG.get(a);if(!im){im=new Image();blobSrc(im,a);IMG.set(a,im)}return im}
 const ready=im=>im.complete&&im.naturalWidth?Promise.resolve():new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})});
 function drawBg(ctx=bx,pg=cur(),sc=S.s*S.r){
@@ -773,15 +778,18 @@ stage.addEventListener('touchstart',e=>{if(e.target.closest('.it,.selbar'))retur
 stage.addEventListener('touchmove',e=>{if(act)e.preventDefault()},{passive:false});
 function lp(e){const r=cLive.getBoundingClientRect();return{x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s,p:e.pointerType==='pen'?Math.round(clamp(e.pressure||.5,.05,1)*100):50}}
 cLive.addEventListener('pointerdown',e=>{
+  /* a stroke whose pointer-up never arrived must not block the pen forever */
+  if(act&&(e.pointerType==='pen'||e.pointerId===act.id||performance.now()-(act.lt||act.t0)>1500))finishAct();
   const pg=cur();if(act||!pg||!pg.loaded)return;
   if(e.pointerType==='touch'&&cfg.pencil)return;if(e.pointerType==='mouse'&&e.button!==0)return;
   e.preventDefault();try{cLive.setPointerCapture(e.pointerId)}catch(_){}
   if(document.activeElement&&lay.contains(document.activeElement))document.activeElement.blur();
-  const pt=lp(e);act={id:e.pointerId,t0:performance.now(),pt0:pt,tool:S.tool,pen:e.pointerType==='pen'};begin(act,pt);
+  const pt=lp(e);act={id:e.pointerId,t0:performance.now(),pt0:pt,tool:S.tool,pen:e.pointerType==='pen'};try{begin(act,pt)}catch(err){console.error(err);act=null}
 });
-cLive.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of evs.length?evs:[e])move(act,lp(ev))});
-const up=e=>{if(!act||e.pointerId!==act.id)return;const a=act;act=null;end(a,lp(e))};
-cLive.addEventListener('pointerup',up);cLive.addEventListener('pointercancel',up);
+cLive.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id)return;act.lt=performance.now();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of evs.length?evs:[e])move(act,lp(ev))});
+const up=e=>{if(!act||e.pointerId!==act.id)return;const a=act;act=null;try{end(a,lp(e))}catch(err){console.error(err);liveClear()}};
+function finishAct(){const a=act;act=null;if(!a)return;try{end(a,a.pt0)}catch(err){console.error(err)}try{liveClear()}catch(_){}}
+cLive.addEventListener('pointerup',up);cLive.addEventListener('pointercancel',up);cLive.addEventListener('lostpointercapture',up);
 
 function begin(a,pt){
   const t=a.tool;
@@ -1090,26 +1098,29 @@ function slotsSync(){
   let sl=[...pagesEl.children].filter(x=>x.classList.contains('slot'));
   if(sl.length!==S.pages.length||sl.some((s,i)=>s._pg!==S.pages[i])){
     if(slotIO)slotIO.disconnect();
-    slotIO=new IntersectionObserver(es=>{for(const e of es){const s=e.target;if(e.isIntersecting)drawStatic(s);else{const c=s.querySelector('canvas.sc');if(c)c.remove();s._z=0}}},{root:stage,rootMargin:'1200px 0px'});
+    slotIO=new IntersectionObserver(es=>{for(const e of es){const s=e.target;if(e.isIntersecting)drawStatic(s);else{const c=s.querySelector('canvas.sc');if(c){c.width=c.height=0;c.remove()}s._z=0}}},{root:stage,rootMargin:'1200px 0px'});
     pagesEl.replaceChildren(...S.pages.map((pg,i)=>{const d=el('div','slot');d._pg=pg;d.dataset.i=i;return d}));sl=[...pagesEl.children];for(const s of sl)slotIO.observe(s)}
-  for(const s of sl){s.style.width=W*S.s+'px';s.style.height=s._pg.h*S.s+'px';if(s._pg===cur()){const c=s.querySelector('canvas.sc');if(c)c.remove();s._z=0;if(wrap.parentElement!==s)s.append(wrap)}}
+  for(const s of sl){s.style.width=W*S.s+'px';s.style.height=s._pg.h*S.s+'px';if(s._pg===cur()){const c=s.querySelector('canvas.sc');if(c){c.width=c.height=0;c.remove()}s._z=0;if(wrap.parentElement!==s)s.append(wrap)}}
 }
 async function drawStatic(s,force){
   const pg=s._pg;if(!pg||pg===cur())return;if(!force&&s._z===S.s)return;s._z=S.s;
   if(!pg.loaded){try{const t=await S.store.loadPage(pg.nb,pg);if(!pg.loaded)deser(pg,t)}catch(e){return}}
   if(pg===cur())return;let c=s.querySelector('canvas.sc');if(!c){c=el('canvas','sc');s.append(c)}
-  const r=Math.min(1.5,devicePixelRatio||1),cw=W*S.s;c.width=Math.round(cw*r);c.height=Math.round(pg.h*S.s*r);const x=c.getContext('2d'),sc=S.s*r;
+  const cw=W*S.s,r=Math.min(1.5,devicePixelRatio||1,Math.sqrt(3e6/(cw*pg.h*S.s)));c.width=Math.round(cw*r);c.height=Math.round(pg.h*S.s*r);const x=c.getContext('2d'),sc=S.s*r;
   if(pg.bg)await ready(img(pg.bg.a));for(const it of pg.items)if(it.type==='img')await ready(img(it.a));
   drawBg(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
 }
 let scT=0;
-stage.addEventListener('scroll',()=>{if(cfg.pageMode!=='v'||act||S.pinch||Date.now()-(S.holdPg||0)<500)return;clearTimeout(scT);scT=setTimeout(()=>{
-  const r=stage.getBoundingClientRect(),cy=r.top+r.height*.4;const sl=pagesEl.children;
-  for(let i=0;i<sl.length;i++){const b=sl[i].getBoundingClientRect();if(b.top<=cy&&b.bottom>=cy){if(i!==S.pi&&S.pages[i])goPage(i,{keep:1});break}}},160)},{passive:true});
+const scrollHeld=()=>cfg.pageMode!=='v'||act||S.pinch||Date.now()-(S.holdPg||0)<500;
+stage.addEventListener('scroll',()=>{if(scrollHeld())return;clearTimeout(scT);scT=setTimeout(()=>{if(scrollHeld())return;
+  /* current page = the page that fills most of the screen; switch only when another page clearly fills more */
+  const r=stage.getBoundingClientRect(),sl=pagesEl.children;let bi=-1,bv=0,cv=0;
+  for(let i=0;i<sl.length;i++){const b=sl[i].getBoundingClientRect();if(b.top>r.bottom)break;if(b.bottom<r.top)continue;const v=Math.min(b.bottom,r.bottom)-Math.max(b.top,r.top);if(i===S.pi)cv=v;if(v>bv){bv=v;bi=i}}
+  if(bi>=0&&bi!==S.pi&&S.pages[bi]&&bv>cv*1.15+8)goPage(bi,{keep:1})},160)},{passive:true});
 function setPageMode(m){cfg.pageMode=m;saveCfg();if(cur()&&cur().loaded){layout();if(m==='v'){const s=pagesEl.children[S.pi];if(s)s.scrollIntoView({block:'start'})}else stage.scrollTop=0}toast(m==='v'?'เปลี่ยนหน้าแบบเลื่อนขึ้น–ลง':'เปลี่ยนหน้าแบบปัดซ้าย–ขวา')}
 /* pinch zoom (two fingers) */
 const fingers=e=>[...e.touches].filter(t=>t.touchType!=='stylus');
-stage.addEventListener('touchstart',e=>{const f=fingers(e);
+stage.addEventListener('touchstart',e=>{const f=fingers(e);if(S.pinch&&e.touches.length===1){S.pinch=null;pagesEl.style.transform=''}
   if(f.length===2&&!act){const sr=stage.getBoundingClientRect(),cx=(f[0].clientX+f[1].clientX)/2,cy=(f[0].clientY+f[1].clientY)/2;
     S.pinch={d0:Math.hypot(f[0].clientX-f[1].clientX,f[0].clientY-f[1].clientY)||1,k:1,x0:cx,y0:cy,x:cx,y:cy,cx:cx-sr.left,cy:cy-sr.top,sl:stage.scrollLeft,st:stage.scrollTop,on:false,A:anchorAt(cx,cy)};S.swipe=null}
   else if(f.length===1&&!S.pinch&&e.touches.length===1)S.swipe={x:f[0].clientX,y:f[0].clientY,t:performance.now(),sl:stage.scrollLeft,max:stage.scrollWidth-stage.clientWidth};else S.swipe=null},{passive:true});
