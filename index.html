@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v12.1 · 22 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v12.2 · 22 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -238,7 +238,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .selbox.tf{background:none;border-style:solid;border-width:1.5px}
 .edge{position:absolute;pointer-events:auto;touch-action:none;cursor:move;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage.wr .edge{pointer-events:none}
-.it.text.fr{touch-action:none}
+#stage.scron:not(.nat) .it.text{pointer-events:none!important}
+#stage.wr .selbar,#stage.wr .wh{pointer-events:none}#stage.wr .selbar{opacity:.25}
+.selbar{transition:opacity .15s}
+.wh{position:absolute;top:0;bottom:0;width:30px;pointer-events:auto;touch-action:none;cursor:ew-resize;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wh i{display:block;width:9px;height:26px;border-radius:5px;background:#2f6fde;box-shadow:0 0 0 2px #fff}
 .scr{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;color:transparent;caret-color:transparent;background:transparent;outline:none;pointer-events:none;font-size:20px;overflow:hidden;white-space:pre-wrap;-webkit-user-select:text;user-select:text;-webkit-touch-callout:none}
 #stage.scron .scr{pointer-events:auto}
 .fcaret{position:absolute;width:2px;background:#2f6fde;border-radius:1px;animation:blink 1s steps(1) infinite;pointer-events:none}
@@ -325,7 +329,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .menu button{text-align:left;padding:10px 14px;border-radius:10px;min-height:44px}
 .menu button:hover{background:var(--chip)}
 .menu button:disabled{opacity:.4}
-#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1f21;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;width:max-content;max-width:min(560px,92vw);font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1f21;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;width:max-content;max-width:min(560px,92vw);font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 </style>
 <div id="lock" hidden><div class="lk"><div class="brand"><b>Tik</b>Note</div><p id="lkTitle">ใส่รหัสเพื่อเปิด TikNote</p><input id="lkPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="รหัสล็อก"><button class="btn pri" id="lkGo">ปลดล็อก</button><div id="lkMsg" role="status"></div><small>เครื่องนี้จะเปิดค้างไว้จนกว่าคุณจะกด “ล็อกเครื่องนี้” · ลืมรหัส: บอก Claude ในแชทที่สร้างแอปนี้ให้ล้างรหัส</small></div></div>
 <div id="dlg" class="dlg" hidden><div class="card" role="dialog" aria-modal="true" id="dlgCard"></div></div>
@@ -799,12 +803,11 @@ function itemEl(it){
   d.style.fontSize=it.size+'px';d.style.color=okC(it.color);d.style.fontFamily=ff(it.font||'Sarabun');
   if(it.type==='tik'){d.textContent=tikText(it);return d}
   if(it.type==='text'){
-    ce(d);d.style.maxWidth=(W-it.x-20)+'px';d.textContent=it.text||'';d.spellcheck=false;d.setAttribute('autocorrect','off');d.setAttribute('autocapitalize','off');d.lang=it.lang==='en'?'en':'th';
-    if(it.nw){d.style.whiteSpace='pre';d.style.maxWidth='none'}
+    if(viaScr())d.contentEditable='false';else ce(d);applyW(d,it);d.textContent=it.text||'';d.spellcheck=false;d.setAttribute('autocorrect','off');d.setAttribute('autocapitalize','off');d.lang=it.lang==='en'?'en':'th';
     if(it.ln){d.classList.add('ln');d.classList.toggle('empty',!String(it.text||'').trim())}
     d.addEventListener('focus',()=>{if(!d._pre)d._pre=preState();if(d._v==null)d._v=it.text||'';if(!S.tgt||S.tgt.id!==it.id)S.tgt={id:it.id,pos:null};tfIn(it)});
-    d.addEventListener('input',e=>{it.text=d.innerText.replace(/\n$/,'');if(!e.isComposing)fixLive(d,it);d.classList.toggle('empty',!it.text.trim());dirty(cur());if(S.sel&&S.sel.tf&&S.sel.one===it)posSel()});
-    caretDrag(d);tfGrip(d,it,true);
+    d.addEventListener('input',e=>{it.text=d.innerText.replace(/\n$/,'');if(!e.isComposing)fixLive(d,it);growW(it,d);d.classList.toggle('empty',!it.text.trim());dirty(cur());if(S.sel&&S.sel.tf&&S.sel.one===it)posSel()});
+    caretDrag(d);
     d.addEventListener('blur',()=>{setTimeout(syncEditable,0);tfOut(it);const pg=cur();if(!String(it.text||'').trim()){setTimeout(()=>{if(document.activeElement===d||String(it.text||'').trim())return;if(document.activeElement===scr&&S.tgt&&S.tgt.id===it.id)return;pg.items=pg.items.filter(x=>x!==it);d.remove();dirty(pg);if(pg===cur())scrSync()},0)}else if(it.text!==d._v&&d._pre){S.undo.push(d._pre);S.redo.length=0;uiUndo()}d._pre=null;d._v=null});
     return d}
   d.style.width=(it.w||480)+'px';
@@ -835,12 +838,26 @@ function renderItems(){
   for(const r of S.recos)if(r.pg===pg)lay.append(recoEl(r));
   renderSel();syncEditable();if(S.flash)applyFlash();drawCaret();
 }
-function syncEditable(){const on=S.tool==='text'||S.tool==='check'||(S.tool==='tik'&&cfg.engine==='scribble');for(const e of lay.querySelectorAll('.it.text,.it .tx')){if(on){if(e.contentEditable!=='plaintext-only'&&e.contentEditable!=='true')ce(e)}else{if(document.activeElement===e)e.blur();e.contentEditable='false'}}}
+/* Pen and finger never put iOS's own cursor/selection inside a text on the page (that is what jammed Scribble, moved the cursor instead of the box and
+   sent writing to a neighbouring row). They use the catcher (#scr) and the app's own cursor. Only a mouse (PC) edits the text element directly. */
+S.nat=!navigator.maxTouchPoints;stage.classList.toggle('nat',S.nat);
+const viaScr=()=>!S.nat&&(S.tool==='text'||(S.tool==='tik'&&cfg.engine==='scribble'));
+function setNat(v){if(S.nat===v)return;S.nat=v;stage.classList.toggle('nat',v);if(cur()&&cur().loaded){syncEditable();if(S.sel)renderSel()}}
+for(const k of ['pointermove','pointerdown'])addEventListener(k,e=>{if(e.pointerType==='mouse')setNat(true);else if(k==='pointerdown')setNat(false)},true);
+const M1=48;/* 1 cm on an A4 page that is 1000 units wide */
+const boxW=x=>Math.max(80,W-M1-x);
+function applyW(d,it){const pre=it.nw&&!it.w;d.style.whiteSpace=pre?'pre':'';d.style.maxWidth=pre?'none':(it.w||W-it.x-20)+'px'}
+/* older notes have no stored width: keep the one they show now, so moving a box never re-wraps its text */
+function fixW(it){if(it.type==='text'&&!it.w&&!it.nw)it.w=Math.max(80,W-it.x-20)}
+/* while writing: a box without a width gets one that ends 1 cm before the paper edge */
+function growW(it,d){if(it.w)return;if(it.nw){if(it.x+d.offsetWidth<=W-M1)return;delete it.nw}it.w=boxW(it.x);applyW(d,it)}
+function syncEditable(){const on=S.tool==='text'||S.tool==='check'||(S.tool==='tik'&&cfg.engine==='scribble');const vs=viaScr();for(const e of lay.querySelectorAll('.it.text,.it .tx')){if(on&&!(vs&&e.classList.contains('text'))){if(e.contentEditable!=='plaintext-only'&&e.contentEditable!=='true')ce(e)}else{if(document.activeElement===e)e.blur();e.contentEditable='false'}}}
 function refreshItem(it){const o=elOf(it.id),n=itemEl(it);if(o)o.replaceWith(n);else lay.append(n)}
 function recoEl(r){const d=el('div','reco');const b=r.b;Object.assign(d.style,{left:(b[0]-8)+'px',top:(b[1]-8)+'px',width:(b[2]-b[0]+16)+'px',height:(b[3]-b[1]+16)+'px'});r.el=d;return d}
 function createAt(t,pt){
+  if(t==='text'&&viaScr())return newBox(pt);
   const pg=cur(),pre=preState(),size=cfg.size;
-  const it=t==='text'?{id:'it'+rid(),type:'text',x:Math.round(pt.x),y:Math.round(pt.y-size*.7),size,font:cfg.font,color:S.txtC,text:''}
+  const it=t==='text'?{id:'it'+rid(),type:'text',x:Math.round(pt.x),y:Math.round(pt.y-size*.7),size,font:cfg.font,color:S.txtC,text:'',w:boxW(Math.round(pt.x))}
     :{id:'it'+rid(),type:'check',x:Math.round(pt.x),y:Math.round(pt.y-size*.7),size,font:cfg.font,color:S.txtC,w:Math.round(clamp(W-pt.x-30,160,520)),rows:[{c:false,t:''}]};
   pg.items.push(it);renderItems();const e=elOf(it.id);e._pre=pre;e._v=t==='text'?'':JSON.stringify(it.rows);const fe=t==='text'?e:e.querySelector('.tx');if(t==='check')for(const x of e.querySelectorAll('.tx'))ce(x);else ce(fe);focusEnd(fe);
 }
@@ -855,7 +872,7 @@ let act=null;
 function selAt(cx,cy){const s=S.sel;if(!s||s.tf)return false;const r=cLive.getBoundingClientRect(),pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s};
   if(s.img&&imgHandle(s.img,pt,36))return true;if(!s.img&&Math.abs(pt.x-Math.min(s.box[2],W))<34/S.s&&Math.abs(pt.y-Math.min(s.box[3],cur().h))<34/S.s)return true;return pt.x>=s.box[0]&&pt.x<=s.box[2]&&pt.y>=s.box[1]&&pt.y<=s.box[3]}
 stage.addEventListener('touchstart',e=>{if(e.touches.length===1&&cfg.pencil&&e.touches[0].touchType!=='stylus'&&selAt(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()},{passive:false});
-stage.addEventListener('touchstart',e=>{if(e.target.closest('.it,.selbar,.scr,.edge,.rot'))return;const t=e.touches[0];if(t&&t.touchType==='stylus')e.preventDefault()},{passive:false});
+stage.addEventListener('touchstart',e=>{if(e.target.closest('.it,.selbar,.scr,.edge,.wh,.rot'))return;const t=e.touches[0];if(t&&t.touchType==='stylus')e.preventDefault()},{passive:false});
 stage.addEventListener('touchmove',e=>{if(act)e.preventDefault()},{passive:false});
 function lp(e){const r=cLive.getBoundingClientRect();return{x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s,p:e.pointerType==='pen'?Math.round(clamp(e.pressure||.5,.05,1)*100):50}}
 cLive.addEventListener('pointerdown',e=>{
@@ -1012,20 +1029,20 @@ function splitText(pg,it,vis,its){
     const n={id:'it'+rid(),type:'text',nw:1,lang:it.lang,x:Math.round(it.x+(f.x-x0)),y:Math.round(it.y+(g.y-y0)),size:it.size,font:it.font,color:it.color,text:t};nw.push(n);if(g.on)its.add(n)}
   const i=pg.items.indexOf(it);pg.items.splice(i,1,...nw);renderItems()}
 function setSel(st,its){if(!st.size&&!its.size)return clearSel();const one=its.size===1&&!st.size?[...its][0]:null;S.sel={st,it:its,dx:0,dy:0,one,img:one&&one.type==='img'?one:null};S.sel.box=selBox();renderSel();scrSync()}
-function selBox(){const s=S.sel,b=[1e9,1e9,-1e9,-1e9];for(const x of s.st)ext(b,x.b);for(const it of s.it){const r=itemRect(it);if(r)ext(b,r)}return[b[0]-8,b[1]-8,b[2]+8,b[3]+8]}
+function selBox(){const s=S.sel,b=[1e9,1e9,-1e9,-1e9];for(const x of s.st)ext(b,x.b);for(const it of s.it){const r=itemRect(it);if(r)ext(b,r)}if(s.one&&s.one.type==='text'&&s.one.w)b[2]=Math.max(b[2],s.one.x+s.one.w);return[b[0]-8,b[1]-8,b[2]+8,b[3]+8]}
 function clearSel(){if(S.sel){const s=S.sel;S.sel=null;if(s.dx||s.dy){drawInk();renderItems()}}const b=slay.querySelector('.selbox');if(b)b.remove();if(typeof scrSync==='function')scrSync()}
 function renderSel(){
   const o=slay.querySelector('.selbox');if(o)o.remove();const s=S.sel;if(!s)return;const b=s.box;
   const d=el('div','selbox'+(s.tf?' tf':'')+(s.img?' img':''));
   const bar=el('div','selbar');bar.style.transform=`scale(${1/S.s})`;bar.append(selPill(s));
-  for(const e of lay.querySelectorAll('.it.fr'))e.classList.remove('fr');
   if(s.img){const irc=el('div','irc'),ir=el('div','ir');for(const [l,t] of [[0,0],[50,0],[100,0],[0,50],[100,50],[0,100],[50,100],[100,100]]){const h=el('i','hd'+(l===50?' hx':t===50?' hy':''));h.style.left=l+'%';h.style.top=t+'%';h.style.transform=`scale(${1/S.s})`;ir.append(h)}
     const ro=el('button','rot');ro.innerHTML=ic('rot');ro.setAttribute('aria-label','หมุนรูป 90 องศา');ro.style.transform=`scale(${1/S.s})`;const im=s.img;
     ro.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()});ro.addEventListener('pointerup',e=>{e.stopPropagation();rotateImg(im)});irc.append(ir);d.append(irc,ro)}
-  else if(s.tf){const e=elOf(s.one.id);if(e)e.classList.add('fr');
+  else if(s.tf){if(S.nat){
     /* every side of the frame is a handle: o = reach outside the line, 8 = up to the letters */
-    const o=16/S.s,rt=8/S.s;for(const st of [{left:-o,right:-rt,top:-o,height:o+8},{left:-o,right:-rt,bottom:-o,height:o+8},{left:-o,width:o+8,top:0,bottom:0},{right:-rt,width:rt+8,top:0,bottom:0}]){const g=el('div','edge');for(const k in st)g.style[k]=st[k]+'px';g.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});tfGrip(g,s.one);d.append(g)}}
+    const o=16/S.s,rt=8/S.s;for(const st of [{left:-o,right:-rt,top:-o,height:o+8},{left:-o,right:-rt,bottom:-o,height:o+8},{left:-o,width:o+8,top:0,bottom:0},{right:-rt,width:rt+8,top:0,bottom:0}]){const g=el('div','edge');for(const k in st)g.style[k]=st[k]+'px';g.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});tfGrip(g,s.one);d.append(g)}}}
   else{const h=el('i','rh');h.style.transform=`scale(${1/S.s})`;d.append(h)}
+  if(s.one&&s.one.type==='text'&&!s.img)for(const side of ['l','r']){const g=el('div','wh');g.append(el('i'));g.setAttribute('aria-label','ลากเพื่อปรับความกว้างกล่อง');const q=30/S.s;g.style.width=q+'px';g.style[side==='l'?'left':'right']=-q/2+'px';if(side==='r'&&!s.tf)g.style.bottom=14/S.s+'px';g.firstChild.style.transform=`scale(${1/S.s})`;widthGrip(g,s.one,side);d.append(g)}
   d.append(bar);slay.append(d);frameGeo(b);placeBar();
 }
 function posSel(){const s=S.sel;if(!s||!slay.querySelector('.selbox'))return;s.box=selBox();frameGeo(s.box);placeBar()}
@@ -1052,16 +1069,31 @@ function tfSync(){const it=stage.classList.contains('scron')&&!(S.sel&&!S.sel.tf
   if(it){if(!(S.sel&&S.sel.tf&&S.sel.one===it)){S.sel={st:new Set(),it:new Set([it]),dx:0,dy:0,one:it,img:null,tf:true};S.sel.box=selBox();renderSel()}else posSel()}
   else if(S.sel&&S.sel.tf&&!S.tfDrag){S.sel=null;const b=slay.querySelector('.selbox');if(b)b.remove()}}
 function tfOut(it){setTimeout(()=>{if(!S.tfDrag)scrSync()},0)}
-function tfGrip(h,it,body){h.addEventListener('pointerdown',e=>{
-  if(body){if(e.pointerType!=='touch'||document.activeElement===h||S.tfDrag||!(S.sel&&S.sel.tf&&S.sel.one===it))return}
-  else{e.preventDefault();e.stopPropagation();try{h.setPointerCapture(e.pointerId)}catch(_){}}
-  const x0=e.clientX,y0=e.clientY,id=e.pointerId,ox=it.x,oy=it.y,pre=preState(),de=elOf(it.id),pg=cur(),th=body?7:3;let mv=false;S.tfDrag=!body;
-  const mf=ev=>{if(ev.pointerId!==id)return;const px=ev.clientX-x0,py=ev.clientY-y0;if(!mv){if(Math.hypot(px,py)<th)return;mv=true;S.tfDrag=true;ft=null;if(body)try{h.setPointerCapture(id)}catch(_){}selDrag(true)}
-    if(ev.cancelable)ev.preventDefault();it.x=Math.round(clamp(ox+px/S.s,0,W-40));it.y=Math.round(clamp(oy+py/S.s,0,pg.h-20));
-    if(de){de.style.left=it.x+'px';de.style.top=it.y+'px';if(!it.nw)de.style.maxWidth=(W-it.x-20)+'px'}posSel();drawCaret()};
-  const stopTap=ev=>{if(mv&&ev.cancelable)ev.preventDefault()};
-  const uf=ev=>{if(ev.pointerId!==id)return;h.removeEventListener('pointermove',mf);h.removeEventListener('pointerup',uf);h.removeEventListener('pointercancel',uf);setTimeout(()=>h.removeEventListener('touchend',stopTap),50);S.tfDrag=false;selDrag(false);if(mv){S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg);posSel()}};
-  h.addEventListener('pointermove',mf);h.addEventListener('pointerup',uf);h.addEventListener('pointercancel',uf);if(body)h.addEventListener('touchend',stopTap,{passive:false})})}
+/* one move of a text box: used by the finger (anywhere on the frame) and by the mouse (frame edges) */
+function boxDrag(it,x0,y0){const ox=it.x,oy=it.y,pre=preState(),de=elOf(it.id),pg=cur();let mv=false;return{it,
+  move(x,y){const px=x-x0,py=y-y0;if(!mv){if(Math.hypot(px,py)<5)return;mv=true;S.tfDrag=true;fixW(it);if(de)applyW(de,it);selDrag(true)}
+    it.x=Math.round(clamp(ox+px/S.s,0,W-40));it.y=Math.round(clamp(oy+py/S.s,0,pg.h-20));if(de){de.style.left=it.x+'px';de.style.top=it.y+'px'}posSel();drawCaret()},
+  end(cancel){S.tfDrag=false;selDrag(false);if(!mv)return false;if(cancel){it.x=ox;it.y=oy;if(de){de.style.left=ox+'px';de.style.top=oy+'px'}}else{S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg)}posSel();drawCaret();return true}}}
+function gripOn(h,start){h.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();try{h.setPointerCapture(e.pointerId)}catch(_){}
+  const id=e.pointerId,g=start(e),mf=ev=>{if(ev.pointerId===id)g.move(ev.clientX,ev.clientY)},uf=ev=>{if(ev.pointerId!==id)return;h.removeEventListener('pointermove',mf);for(const k of ['pointerup','pointercancel','lostpointercapture'])h.removeEventListener(k,uf);g.end()};
+  h.addEventListener('pointermove',mf);for(const k of ['pointerup','pointercancel','lostpointercapture'])h.addEventListener(k,uf)});
+  h.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})}
+function tfGrip(h,it){gripOn(h,e=>boxDrag(it,e.clientX,e.clientY))}
+/* blue handles left/right: change how long a row may be; the text re-wraps while dragging */
+function widthGrip(h,it,side){gripOn(h,e=>{const X=e.clientX,pre=preState(),de=elOf(it.id),pg=cur(),x0=it.x,lim=W-10-x0;fixW(it);
+  const w0=Math.min(it.w||(de?de.offsetWidth:200),W-x0);let mv=false;return{
+  move(x){const dx=(x-X)/S.s;if(!mv){if(Math.abs(x-X)<3)return;mv=true;S.tfDrag=true;delete it.nw;selDrag(true)}
+    if(side==='r')it.w=Math.round(clamp(w0+dx,50,Math.max(50,lim)));else{const d=clamp(dx,-x0,w0-50);it.x=Math.round(x0+d);it.w=Math.round(w0-d)}
+    if(de){de.style.left=it.x+'px';applyW(de,it)}posSel();drawCaret()},
+  end(){S.tfDrag=false;selDrag(false);if(!mv)return;S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg);posSel();drawCaret()}}})}
+/* finger on the framed text box = move the box (never the cursor, never the page) */
+let GD=null;const penBusy=()=>Date.now()-(scr._ink||0)<900;
+function inFrame(cx,cy,pad){const s=S.sel;if(!s||!s.tf||!s.vis)return false;const L=cLive.getBoundingClientRect(),k=pad/S.s,x=(cx-L.left)/S.s,y=(cy-L.top)/S.s,v=s.vis;return x>v[0]-k&&x<v[2]+k&&y>v[1]-k&&y<v[3]+k}
+stage.addEventListener('touchstart',e=>{if(GD){GD.end(true);GD=null}const t=e.touches[0];if(e.touches.length!==1||!viaScr()||t.touchType==='stylus'||(e.target.closest&&e.target.closest('.selbar,.wh,.it .tx,.it .cb')))return;
+  if(!inFrame(t.clientX,t.clientY,18))return;if(e.cancelable)e.preventDefault();if(!penBusy())GD=boxDrag(S.sel.one,t.clientX,t.clientY)},{passive:false});
+stage.addEventListener('touchmove',e=>{if(!GD)return;if(e.cancelable)e.preventDefault();const t=e.touches[0];GD.move(t.clientX,t.clientY);if(S.tfDrag){ft=null;S.swipe=null}},{passive:false});
+stage.addEventListener('touchend',e=>{if(!GD)return;const g=GD;GD=null;if(g.end()){ft=null;S.swipe=null;if(e.cancelable)e.preventDefault()}},{passive:false});
+stage.addEventListener('touchcancel',()=>{if(GD){GD.end(true);GD=null}});
 const FSAMPLE='สวัสดีค่ะ Aa 123';
 function selTexts(){return S.sel?[...S.sel.it].filter(i=>i.type==='text'||i.type==='tik'||i.type==='check'):[]}
 function selPill(s){
@@ -1090,7 +1122,7 @@ function selPill(s){
   return p;
 }
 function lum(c){const n=parseInt(okC(c).slice(1,7).padEnd(6,'0'),16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
-function editItem(it){setTool('text');const e=elOf(it.id);if(!e)return;if(it.type==='check')for(const x of e.querySelectorAll('.tx'))ce(x);else ce(e);focusEnd(it.type==='text'?e:e.querySelector('.tx:last-of-type')||e.querySelector('.tx'))}
+function editItem(it){setTool('text');if(it.type==='text'&&viaScr())return openText(it);const e=elOf(it.id);if(!e)return;if(it.type==='check')for(const x of e.querySelectorAll('.tx'))ce(x);else ce(e);focusEnd(it.type==='text'?e:e.querySelector('.tx:last-of-type')||e.querySelector('.tx'))}
 function selRestroke(o){const s=S.sel,pg=cur();if(!s)return;snap();const ns=new Set();
   pg.strokes=pg.strokes.map(st=>{if(!s.st.has(st))return st;if(st.k==='h'){ns.add(st);return st}const n=mk(st.k,o.c||st.c,o.w||st.w,st.p);ns.add(n);return n});
   s.st=ns;drawInk();dirty(pg);s.box=selBox();renderSel()}
@@ -1106,7 +1138,7 @@ function selColorPop(btn){
   pop.append(el('div','ph','สีทั้งหมด'),grid(PAL));
   pop.hidden=false;const r=btn.getBoundingClientRect();pop.style.top=(r.bottom+8+pop.offsetHeight<innerHeight?r.bottom+8:Math.max(8,r.top-pop.offsetHeight-8))+'px';pop.style.left=clamp(r.left-20,8,innerWidth-pop.offsetWidth-8)+'px';
 }
-function copySel(){const s=S.sel;if(!s)return;S.clip={nb:S.nb,st:[...s.st].map(x=>({k:x.k,c:x.c,w:x.w,p:x.p.slice()})),it:[...s.it].map(i=>JSON.parse(JSON.stringify(i)))};renderBar2()}
+function copySel(){const s=S.sel;if(!s)return;S.clip={nb:S.nb,st:[...s.st].map(x=>({k:x.k,c:x.c,w:x.w,p:x.p.slice()})),it:[...s.it].map(i=>{fixW(i);return JSON.parse(JSON.stringify(i))})};renderBar2()}
 function pasteClip(){const c=S.clip,pg=cur();if(!c||!pg||!pg.loaded)return;if(S.tool!=='lasso')setTool('lasso');snap();const ns=new Set(),ni=new Set();
   for(const x of c.st){const p=x.p.slice();for(let i=0;i<p.length;i+=3){p[i]+=24;p[i+1]+=24}const n=mk(x.k,x.c,x.w,p);pg.strokes.push(n);ns.add(n)}
   for(const i0 of c.it){if(i0.type==='img'&&c.nb!==S.nb)continue;const i=JSON.parse(JSON.stringify(i0));i.id='it'+rid();i.x+=24;i.y+=24;pg.items.push(i);ni.add(i)}
@@ -1122,13 +1154,13 @@ function commitScale(){const s=S.sel,pg=cur(),k=s.k,ax=s.ax,ay=s.ay;s.k=1;if(s.a
 function commitMove(){
   const s=S.sel,pg=cur(),B=s.box,dx=clamp(s.dx,38-B[2],W-38-B[0]),dy=clamp(s.dy,38-B[3],pg.h-38-B[1]);s.dx=s.dy=0;if(s.at)s.at={x:s.at.x+dx,y:s.at.y+dy};snap();const ns=new Set();
   pg.strokes=pg.strokes.map(st=>{if(!s.st.has(st))return st;const p=st.p.slice();for(let i=0;i<p.length;i+=3){p[i]+=dx;p[i+1]+=dy}const n=mk(st.k,st.c,st.w,p);ns.add(n);return n});
-  for(const it of s.it){it.x=Math.round(it.x+dx);it.y=Math.round(it.y+dy)}
+  for(const it of s.it){fixW(it);it.x=Math.round(it.x+dx);it.y=Math.round(it.y+dy)}
   s.st=ns;drawInk();renderItems();s.box=selBox();renderSel();dirty(pg);
 }
 function delSel(){const s=S.sel,pg=cur();if(!s)return;snap();pg.strokes=pg.strokes.filter(x=>!s.st.has(x));pg.items=pg.items.filter(x=>!s.it.has(x));S.sel=null;if(s.tf&&document.activeElement&&lay.contains(document.activeElement))document.activeElement.blur();drawInk();renderItems();dirty(pg);scrSync()}
 function dupSel(){const s=S.sel,pg=cur();snap();const ns=new Set(),ni=new Set();
   for(const st of s.st){const p=st.p.slice();for(let i=0;i<p.length;i+=3){p[i]+=24;p[i+1]+=24}const n=mk(st.k,st.c,st.w,p);pg.strokes.push(n);ns.add(n)}
-  for(const it of s.it){const c=JSON.parse(JSON.stringify(it));c.id='it'+rid();c.x+=24;c.y+=24;pg.items.push(c);ni.add(c)}
+  for(const it of s.it){fixW(it);const c=JSON.parse(JSON.stringify(it));c.id='it'+rid();c.x+=24;c.y+=24;pg.items.push(c);ni.add(c)}
   S.sel=null;drawInk();renderItems();setSel(ns,ni);dirty(pg)}
 function convertSel(){const sts=[...S.sel.st].filter(x=>x.k==='p');clearSel();recognize({pg:cur(),strokes:sts},true)}
 
@@ -1298,9 +1330,14 @@ let ft=null;
 stage.addEventListener('touchstart',e=>{const f=fingers(e);ft=f.length===1&&e.touches.length===1&&!act?{x:f[0].clientX,y:f[0].clientY,t:performance.now(),tg:e.target}:null},{passive:true});
 stage.addEventListener('touchmove',e=>{if(!ft)return;const f=fingers(e)[0];if(!f||e.touches.length>1||Math.hypot(f.clientX-ft.x,f.clientY-ft.y)>10)ft=null},{passive:true});
 stage.addEventListener('touchend',e=>{const t=ft;ft=null;if(!t||e.touches.length||!cfg.pencil||performance.now()-t.t>350||S.pinch)return;
-  if(t.tg&&t.tg.closest&&t.tg.closest('.it,.selbar,button,.rh,.edge'))return;if(fingerTap(t.x,t.y)&&e.cancelable)e.preventDefault()},{passive:false});
+  if(t.tg&&t.tg.closest&&t.tg.closest('.it,.selbar,button,.rh,.edge,.wh'))return;if(fingerTap(t.x,t.y)&&e.cancelable)e.preventDefault()},{passive:false});
 function fingerTap(cx,cy){
   const pg=cur();if(!pg||!pg.loaded||wrap.hidden)return;const r=cLive.getBoundingClientRect();if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return;
+  if(viaScr()&&!(S.sel&&!S.sel.tf)){if(penBusy())return true;const pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt),ae=document.activeElement;
+    if(it&&it.type==='text'){openText(it,cx,cy);return true}
+    if(!it&&inFrame(cx,cy,0)){openText(S.sel.one,cx,cy);return true}
+    if(!it&&(tgtItem()||ae===scr||(ae&&lay.contains(ae)))){if(ae&&ae!==document.body)ae.blur();return true}
+    if(!it){scrAt(cx,cy);if(S.tool==='text')newBox(pt);else createLine(pt);scr.focus({preventScroll:true});return true}}
   const ae=document.activeElement;if(ae&&(lay.contains(ae)||ae===scr)){ae.blur();return true}
   if(S.sel){clearSel();return true}
   const pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt);
@@ -1432,19 +1469,19 @@ stage.addEventListener('touchmove',e=>{if(!tf)return;const f=[...e.touches].filt
 stage.addEventListener('touchend',e=>{if(!tf||e.touches.length)return;const ok=!tf.moved&&performance.now()-tf.t<400;tf=null;if(ok)swapTool()},{passive:true});
 
 /* ---------- Scribble lines (free, on-device) ---------- */
-const newLine=(x,y,lang,color)=>({id:'it'+rid(),type:'text',ln:1,lang,x,y,size:cfg.size,font:cfg.font,color,text:''});
+const newLine=(x,y,lang,color)=>({id:'it'+rid(),type:'text',ln:1,lang,x,y,size:cfg.size,font:cfg.font,color,text:'',w:boxW(x)});
 function lineTop(pg,y){const lh=cfg.size*LH,base=pg.tpl==='lined'?130:pg.tpl==='cornell'?152:0;if(!base||lh>38)return Math.round(y-lh/2);return base+38*Math.max(0,Math.ceil((y-base)/38))-Math.round(lh)-1}
 function cleanEmpty(pg){const ae=document.activeElement,fid=ae&&lay.contains(ae)?(ae.closest('.it')||{}).dataset?.id:null;const gone=pg.items.filter(it=>it.type==='text'&&!String(it.text||'').trim()&&it.id!==fid);if(!gone.length)return;pg.items=pg.items.filter(it=>!gone.includes(it));if(pg===cur())for(const it of gone){const e=elOf(it.id);if(e)e.remove()}}
 function createLine(pt){
   const pg=cur();cleanEmpty(pg);const lm=pg.tpl==='lined'?122:pg.tpl==='cornell'?302:30;
   const it=newLine(Math.round(clamp(pt.x,lm,W-160)),lineTop(pg,pt.y),S.lang,S.txtC);pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0};scrSync();
-  if(!S.lineHint){S.lineHint=1;toast('เขียนด้วย Apple Pencil ตรงไหนของหน้าก็ได้ ข้อความจะไปต่อที่บรรทัดนี้ · แตะที่ว่างเพื่อเริ่มบรรทัดใหม่ · เปลี่ยนภาษาที่ปุ่ม ก/EN ในแถบ Pencil ล่างจอ',6000)}
+  if(!S.lineHint){S.lineHint=1;toast('เขียนตรงไหนของหน้าก็ได้ ข้อความจะไปต่อที่แถวนี้ · แตะที่ว่างแล้วรอกล่องขึ้น = เริ่มแถวใหม่ · เปลี่ยนภาษาที่ปุ่ม ก/EN ในแถบ Pencil ล่างจอ',6000)}
   return it;
 }
 function ensureNext(it){
   const pg=cur();const step=(pg.tpl==='lined'||pg.tpl==='cornell')&&it.size*LH<=38?38:Math.round(it.size*LH*1.2),ny=it.y+step;
   if(ny>pg.h-50)return null;const ex=pg.items.find(o=>o!==it&&(o.type==='text'||o.type==='tik'||o.type==='check')&&Math.abs(o.y-ny)<step*.6&&Math.abs(o.x-it.x)<240);if(ex)return ex;
-  const n=newLine(it.x,ny,it.lang,it.color);pg.items.push(n);lay.append(itemEl(n));return n;
+  const n=newLine(it.x,ny,it.lang,it.color);if(it.w)n.w=it.w;pg.items.push(n);lay.append(itemEl(n));return n;
 }
 
 /* ---------- write anywhere: Scribble text goes to the active line/box at its cursor ---------- */
@@ -1464,19 +1501,31 @@ function drawCaret(){let c=lay.querySelector('.fcaret');const it=tgtItem(),e=it&
   const t=String(it.text||''),p=clamp(S.tgt.pos??t.length,0,t.length),L=lay.getBoundingClientRect(),nd=e.firstChild;let rc=null;
   if(nd&&nd.nodeType===3&&nd.length){const r=document.createRange(),q=Math.min(p,nd.length);if(q>0){r.setStart(nd,q-1);r.setEnd(nd,q);const rs=r.getClientRects(),z=rs[rs.length-1];if(z)rc={x:z.right,y:z.top,h:z.height}}else{r.setStart(nd,0);r.setEnd(nd,1);const z=r.getClientRects()[0];if(z)rc={x:z.left,y:z.top,h:z.height}}}
   if(rc)Object.assign(c.style,{left:(rc.x-L.left)/S.s+'px',top:(rc.y-L.top)/S.s+'px',height:rc.h/S.s+'px'});else Object.assign(c.style,{left:it.x+3+'px',top:it.y+'px',height:it.size*LH+'px'})}
-function tgtInsert(str){if(!str)return;if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000)return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
+/* the app's own cursor: which character of the row is nearest to this point */
+function textPos(it,cx,cy){const e=elOf(it.id),nd=e&&e.firstChild,t=String(it.text||'');if(!nd||nd.nodeType!==3||cx==null)return t.length;const rg=document.createRange(),gs=segG?[...segG.segment(nd.data)].map(q=>[q.index,q.index+q.segment.length]):[...nd.data].map((c,i)=>[i,i+1]);
+  let best=1e12,pos=t.length;for(const [a,b] of gs){rg.setStart(nd,a);rg.setEnd(nd,b);for(const q of rg.getClientRects()){const dy=cy<q.top?q.top-cy:cy>q.bottom?cy-q.bottom:0;for(const [x,p] of [[q.left,a],[q.right,b]]){const d=dy*1e4+Math.abs(cx-x);if(d<best){best=d;pos=p}}}}return Math.min(pos,t.length)}
+function scrAt(cx,cy){const w=scr.getBoundingClientRect();scr.style.paddingLeft=Math.max(0,cx-w.left-4)+'px';scr.style.paddingTop=Math.max(0,cy-w.top-12)+'px'}
+function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:textPos(it,cx,cy)};cleanEmpty(pg);if(cx!=null&&document.activeElement!==scr)scrAt(cx,cy);scrSync();scr.focus({preventScroll:true});drawCaret()}
+function newBox(pt){const pg=cur();cleanEmpty(pg);const x=Math.round(clamp(pt.x,10,W-160)),it={id:'it'+rid(),type:'text',x,y:Math.round(clamp(pt.y-cfg.size*.7,0,pg.h-40)),size:cfg.size,font:cfg.font,color:S.txtC,text:'',w:boxW(x)};
+  pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0};scrSync();return it}
+function tgtInsert(str){if(!str)return;if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0))return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
   if(!it||now-(S.tgt.lt||0)>1500)snap();
-  if(!it){const p0=scr._p||{x:140,y:160};if(S.tool==='text'){it={id:'it'+rid(),type:'text',x:Math.round(clamp(p0.x,10,W-80)),y:Math.round(clamp(p0.y-cfg.size*.7,0,pg.h-40)),size:cfg.size,font:cfg.font,color:S.txtC,text:''};pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0}}else it=createLine(p0)}
+  if(!it){const p0=scr._p||{x:140,y:160};if(S.tool==='text')it=newBox(p0);else it=createLine(p0)}
   const g=S.tgt;g.lt=now;
   if(str==='\n'&&it.ln){const nx=ensureNext(it);if(nx&&nx.type==='text'){S.tgt={id:nx.id,pos:String(nx.text||'').length,lt:now}}drawCaret();return}
   const t=String(it.text||''),p=clamp(g.pos??t.length,0,t.length);
-  if(/^[A-Za-z0-9]/.test(str)&&/[A-Za-z0-9.,!?:;)]$/.test(t.slice(0,p)))str=' '+str;
+  /* separate words written with the pen; letters typed on a keyboard are joined as typed */
+  if(Date.now()-(scr._ink||0)<4000&&Date.now()-(scr._key||0)>300&&/^[A-Za-z0-9]/.test(str)&&/[A-Za-z0-9.,!?:;)]$/.test(t.slice(0,p)))str=' '+str;
   {const a=fixText(t.slice(0,p)+str),b=t.slice(p),f=fixText(a+b);it.text=f;g.pos=f===a+b?a.length:Math.min(f.length,a.length)}
-  const e=elOf(it.id);if(e&&document.activeElement!==e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim())}
+  const e=elOf(it.id);if(e&&document.activeElement!==e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim());growW(it,e)}
   dirty(pg);if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret()}
 function tgtDelete(){const it=tgtItem();if(!it)return;const g=S.tgt,t=String(it.text||''),p=clamp(g.pos??t.length,0,t.length);if(!p)return;snap();
   const parts=segG?[...segG.segment(t.slice(0,p))]:null,k=parts&&parts.length?parts[parts.length-1].segment.length:1;it.text=t.slice(0,p-k)+t.slice(p);g.pos=p-k;
-  const e=elOf(it.id);if(e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim())}dirty(cur());drawCaret()}
+  const e=elOf(it.id);if(e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim())}dirty(cur());if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret()}
+function tgtMove(k){const it=tgtItem();if(!it)return;const t=String(it.text||''),p=clamp(S.tgt.pos??t.length,0,t.length),b=[0];if(segG)for(const q of segG.segment(t))b.push(q.index+q.segment.length);else for(let i=1;i<=t.length;i++)b.push(i);
+  let i=b.findIndex(v=>v>=p);if(i<0)i=b.length-1;S.tgt.pos=k==='Home'?0:k==='End'?t.length:b[clamp(i+(k==='ArrowLeft'?-1:1),0,b.length-1)];drawCaret()}
+/* the catcher itself is always empty, so backspace and arrows must be read from the key, not from the edit */
+scr.addEventListener('keydown',e=>{scr._key=Date.now();if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Backspace'){e.preventDefault();if(scr.textContent)scrFlush();tgtDelete()}else if(/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();tgtMove(e.key)}});
 function scrFlush(){const v=scr.textContent;if(!v)return;scr.textContent='';tgtInsert(v)}
 scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputType||'';
   if(/^insert(Text|ReplacementText|FromPaste|FromDrop)$/.test(t)){const v=e.data!=null?e.data:e.dataTransfer?e.dataTransfer.getData('text/plain'):'';e.preventDefault();tgtInsert(v)}
@@ -1486,14 +1535,21 @@ scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputTy
 scr.addEventListener('input',e=>{if(e.isComposing)return;scrFlush()});
 scr.addEventListener('compositionend',()=>{scr._comp=0;setTimeout(scrFlush,0)});
 /* the pen lands on the catcher: remember where (a new line starts there) and put its caret under the pen so iOS never scrolls away */
+/* Writing always goes on in the active row, wherever the pen lands. A new row/box needs an intent: touch and wait until the box appears
+   (tap and pause 0.7 s, or hold the pen still 0.6 s). Any stroke in between cancels it, so dots and tone marks never open a row. */
 let wrT=0;const wrOn=()=>{stage.classList.add('wr');clearTimeout(wrT);wrT=setTimeout(()=>stage.classList.remove('wr'),1500)};
-for(const k of ['pointermove','pointerup','pointercancel'])scr.addEventListener(k,e=>{if(e.pointerType==='pen')wrOn()});
-scr.addEventListener('pointerdown',e=>{clearTimeout(scr._tapT);const r=cLive.getBoundingClientRect(),w=scr.getBoundingClientRect();if(document.activeElement!==scr&&!scr.textContent){scr._p={x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s};
-  scr.style.paddingLeft=Math.max(0,e.clientX-w.left-4)+'px';scr.style.paddingTop=Math.max(0,e.clientY-w.top-12)+'px'}scr._t={x:e.clientX,y:e.clientY,t:performance.now(),ty:e.pointerType}});
-scr.addEventListener('pointermove',e=>{const t=scr._t;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>8)scr._t=null});
-scr.addEventListener('pointerup',e=>{const t=scr._t;scr._t=null;const now=Date.now();if(!t){scr._ink=now;return}if((t.ty==='touch'&&cfg.pencil)||performance.now()-t.t>450){scr._ink=now;return}
-  if(now-(scr._ink||0)<1500){scr._ink=now;return}
-  const x=e.clientX,y=e.clientY;scr._tapAt=now;clearTimeout(scr._tapT);scr._tapT=setTimeout(()=>{if(Date.now()-(scr._ink||0)<1500)return;pageTap(x,y)},380)});
+const idle=e=>e.pointerType==='touch'&&cfg.pencil;
+function inkAt(x,y){const n=Date.now(),b=scr._ib;if(!b||n-(scr._ink||0)>2500)scr._ib=[x,y,x,y];else{b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}scr._ink=n}
+const nearInk=(x,y)=>{const b=scr._ib;return!!b&&Date.now()-(scr._ink||0)<2500&&x>b[0]-45&&x<b[2]+45&&y>b[1]-45&&y<b[3]+45};
+const tapOff=()=>{clearTimeout(scr._tapT);clearTimeout(scr._holdT)};
+scr.addEventListener('pointerdown',e=>{if(idle(e))return;tapOff();const r=cLive.getBoundingClientRect();if(document.activeElement!==scr&&!scr.textContent){scr._p={x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s};scrAt(e.clientX,e.clientY)}
+  const t=scr._t={x:e.clientX,y:e.clientY,t:performance.now(),near:nearInk(e.clientX,e.clientY)};
+  if(e.pointerType!=='mouse')scr._holdT=setTimeout(()=>{if(scr._t!==t)return;t.held=true;scr._tapAt=Date.now();pageTap(t.x,t.y)},600)});
+scr.addEventListener('pointermove',e=>{if(idle(e)||(e.pointerType==='mouse'&&!e.buttons))return;const t=scr._t;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<=6)return;if(t){if(t.held)return;inkAt(t.x,t.y);scr._t=null;clearTimeout(scr._holdT)}inkAt(e.clientX,e.clientY);if(e.pointerType==='pen')wrOn()});
+scr.addEventListener('pointercancel',e=>{if(idle(e))return;tapOff();if(!(scr._t&&scr._t.held))inkAt(e.clientX||0,e.clientY||0);scr._t=null});
+scr.addEventListener('pointerup',e=>{if(idle(e))return;clearTimeout(scr._holdT);const t=scr._t,x=e.clientX,y=e.clientY;scr._t=null;if(t&&t.held)return;if(!t||t.near){inkAt(x,y);return}
+  const pg=cur();if(!pg||!pg.loaded)return;const now=Date.now(),r=cLive.getBoundingClientRect(),hit=tapHit({x:(x-r.left)/S.s,y:(y-r.top)/S.s})||inFrame(x,y,0);scr._tapAt=now;
+  scr._tapT=setTimeout(()=>{if((scr._ink||0)>now)return;pageTap(x,y)},e.pointerType==='mouse'?0:hit||!tgtItem()?380:700)});
 /* last resort: whatever Scribble leaves in the catcher is moved into the line */
 new MutationObserver(()=>{if(scr.textContent)setTimeout(()=>{if(scr.textContent&&!scr._comp)scrFlush()},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
 scr.addEventListener('compositionstart',()=>{scr._comp=1});
@@ -1503,9 +1559,9 @@ scr.addEventListener('blur',()=>setTimeout(()=>{if(!S.tfDrag)scrSync()},0));
 function pageTap(cx,cy){const pg=cur();if(!pg||!pg.loaded)return;const r=cLive.getBoundingClientRect(),pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt);
   if(it&&it.type==='img'){scr.blur();setSel(new Set(),new Set([it]));return}
   if(it&&it.type==='tik'){openPop(it);return}
-  if(it&&it.type==='text'){const e=elOf(it.id);if(e){ce(e);e.focus();caretAt(cx,cy,e)}return}
-  if(it)return;
-  if(S.tool==='text'){scr.blur();createAt('text',pt)}else createLine(pt)}
+  if(it&&it.type==='text'){if(viaScr())return openText(it,cx,cy);const e=elOf(it.id);if(e){ce(e);e.focus();caretAt(cx,cy,e)}return}
+  if(it)return;if(viaScr()&&inFrame(cx,cy,0))return openText(S.sel.one,cx,cy);
+  if(S.tool==='text'){if(!viaScr())scr.blur();createAt('text',pt)}else createLine(pt)}
 document.addEventListener('selectionchange',()=>{const ae=document.activeElement;if(!ae||!ae.classList||!ae.classList.contains('text')||!lay.contains(ae))return;const pg=cur(),it=pg&&pg.items.find(i=>i.id===ae.dataset.id);if(!it)return;
   const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);if(!ae.contains(r.endContainer))return;const q=document.createRange();q.selectNodeContents(ae);q.setEnd(r.endContainer,r.endOffset);
   S.tgt={id:it.id,pos:q.toString().length,lt:S.tgt&&S.tgt.id===it.id?S.tgt.lt:0}});
@@ -1735,7 +1791,7 @@ function drawItemsTo(x,pg,sc){
     if(it.type==='img'){const im=img(it.a);if(im.naturalWidth)x.drawImage(im,it.x,it.y,it.w,it.h);continue}
     const col=okC(it.color),lh=it.size*LH,off=(lh-it.size)/2;x.font=`${it.size}px ${ff(it.font||'Sarabun')}`;x.fillStyle=col;
     if(it.type==='tik')tikText(it).split('\n').forEach((l,i)=>x.fillText(l,it.x,it.y+off+i*lh));
-    else if(it.type==='text')wrapLines(x,it.text,it.nw?1e9:W-it.x-24).forEach((l,i)=>x.fillText(l,it.x+2,it.y+off+i*lh));
+    else if(it.type==='text')wrapLines(x,it.text,it.w?it.w-4:it.nw?1e9:W-it.x-24).forEach((l,i)=>x.fillText(l,it.x+2,it.y+off+i*lh));
     else if(it.type==='check'){let y=it.y;const bs=it.size*.95;for(const r of it.rows){const by=y+it.size*.27;x.lineWidth=it.size*.1;x.strokeStyle=col;x.strokeRect(it.x+1,by+1,bs-2,bs-2);
       if(r.c){x.beginPath();x.moveTo(it.x+bs*.24,by+bs*.5);x.lineTo(it.x+bs*.44,by+bs*.7);x.lineTo(it.x+bs*.78,by+bs*.28);x.stroke()}
       x.fillStyle=r.c?'#8a8a8a':col;const tx=it.x+bs+it.size*.45,ls=wrapLines(x,r.t,(it.w||480)-bs-it.size*.45);ls.forEach((l,i)=>x.fillText(l,tx,y+off+i*lh));y+=Math.max(1,ls.length)*lh}}
@@ -1838,7 +1894,7 @@ $('#lockBtn').onclick=e=>lockMenu(e.currentTarget);
 
 /* ---------- personal auto-correct list: words the iPad keeps misreading are fixed as you write ---------- */
 function fixList(){const o=cfg.fix&&typeof cfg.fix==='object'?cfg.fix:{};return Object.entries(o).filter(([w,r])=>w&&typeof r==='string'&&w!==r)}
-function fixText(t){t=String(t||'');const L=fixList();if(!L.length||!t)return t;L.sort((a,b)=>b[0].length-a[0].length);for(const [w,r] of L)if(t.includes(w))t=t.split(w).join(r);return t}
+function fixText(t){t=String(t||'');const L=fixList();if(!L.length||!t)return t;L.sort((a,b)=>b[0].length-a[0].length);for(const [w,r] of L)if(t.includes(w))t=r.includes(w)?t.split(r).map(q=>q.split(w).join(r)).join(r):t.split(w).join(r);return t}
 function fixLive(d,it){if(!fixList().length)return;const f=fixText(it.text);if(f===it.text)return;
   let pos=null;const s=getSelection();if(s.rangeCount&&d.contains(s.getRangeAt(0).endContainer)){const q=document.createRange();q.selectNodeContents(d);q.setEnd(s.getRangeAt(0).endContainer,s.getRangeAt(0).endOffset);pos=fixText(q.toString()).length}
   it.text=f;d.textContent=f;d.classList.toggle('empty',!f.trim());
