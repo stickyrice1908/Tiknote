@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v12.5 · 22 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v12.6 · 22 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -624,6 +624,11 @@ document.addEventListener('pointerdown',e=>{const m=$('#menu'),p=$('#pop');if(!m
 
 /* ---------- editor shell ---------- */
 const scr=$('#scr'),stage=$('#stage'),wrap=$('#wrap'),cBg=$('#cBg'),cInk=$('#cInk'),cLive=$('#cLive'),lay=$('#items'),slay=$('#selw');
+/* touch listeners of the page: while writing (Tik / text) they only listen and never hold a touch back, because iOS then has to wait for the app at every palm and pen touch.
+   Scrolling and pinching are already switched off there by touch-action. Order is kept when they are swapped. */
+const TL=[],tlAdd=stage.addEventListener.bind(stage);let tlP=false;
+stage.addEventListener=(t,f,o)=>{if(t==='touchstart'||t==='touchmove'){const c=!!(o&&o.capture),p=!(o&&o.passive===false);TL.push([t,f,c,p]);tlAdd(t,f,{capture:c,passive:p||tlP})}else tlAdd(t,f,o)};
+function tlSync(on){if(on===tlP)return;tlP=on;for(const [t,f,c] of TL)stage.removeEventListener(t,f,{capture:c});for(const [t,f,c,p] of TL)tlAdd(t,f,{capture:c,passive:p||on})}
 const bx=cBg.getContext('2d'),ix=cInk.getContext('2d'),lx=cLive.getContext('2d');
 const cur=()=>S.pages[S.pi];
 for(const [id,n] of [['sideBtn','side'],['back','back'],['undo','undo'],['redo','redo'],['more','more'],['pNext','next']])$('#'+id).innerHTML=ic(n);
@@ -903,9 +908,9 @@ let act=null;
 /* is this screen point on the selected picture/selection (or one of its handles)? fingers may grab it */
 function selAt(cx,cy){const s=S.sel;if(!s||s.tf)return false;const r=cLive.getBoundingClientRect(),pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s};
   if(s.img&&imgHandle(s.img,pt,36))return true;if(!s.img&&Math.abs(pt.x-Math.min(s.box[2],W))<34/S.s&&Math.abs(pt.y-Math.min(s.box[3],cur().h))<34/S.s)return true;return pt.x>=s.box[0]&&pt.x<=s.box[2]&&pt.y>=s.box[1]&&pt.y<=s.box[3]}
-stage.addEventListener('touchstart',e=>{if(e.touches.length===1&&cfg.pencil&&e.touches[0].touchType!=='stylus'&&selAt(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()},{passive:false});
-stage.addEventListener('touchstart',e=>{if(e.target.closest('.it,.selbar,.scr,.edge,.wh,.rot'))return;const t=e.touches[0];if(t&&t.touchType==='stylus')e.preventDefault()},{passive:false});
-stage.addEventListener('touchmove',e=>{if(act)e.preventDefault()},{passive:false});
+stage.addEventListener('touchstart',e=>{if(e.touches.length===1&&cfg.pencil&&e.touches[0].touchType!=='stylus'&&selAt(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable&&!tlP)e.preventDefault()},{passive:false});
+stage.addEventListener('touchstart',e=>{if(e.target.closest('.it,.selbar,.scr,.edge,.wh,.rot'))return;const t=e.touches[0];if(t&&t.touchType==='stylus'&&!tlP)e.preventDefault()},{passive:false});
+stage.addEventListener('touchmove',e=>{if(act&&!tlP)e.preventDefault()},{passive:false});
 /* a lost pointer-up must never leave the page stuck: once nothing touches the glass, let go of everything */
 for(const k of ['touchend','touchcancel'])addEventListener(k,e=>{if(e.touches.length)return;setTimeout(()=>{if(act&&act.touch&&performance.now()-(act.lt||act.t0)>250){bb_('act ค้าง');finishAct()}if(S.pinch){S.pinch=null;pagesEl.style.transform=''}},300)},{passive:true,capture:true});
 addEventListener('pointerdown',e=>{if(act&&act.id!==e.pointerId&&performance.now()-(act.lt||act.t0)>1500){bb_('act ค้าง');finishAct()}},true);
@@ -1137,8 +1142,8 @@ function whAt(cx,cy){const s=S.sel;if(!s||!s.tf||!s.vis)return'';const L=cLive.g
 let GD=null;const penBusy=()=>Date.now()-(scr._ink||0)<900;
 function inFrame(cx,cy,pad){const s=S.sel;if(!s||!s.tf||!s.vis)return false;const L=cLive.getBoundingClientRect(),k=pad/S.s,x=(cx-L.left)/S.s,y=(cy-L.top)/S.s,v=s.vis;return x>v[0]-k&&x<v[2]+k&&y>v[1]-k&&y<v[3]+k}
 stage.addEventListener('touchstart',e=>{if(GD){GD.end(true);GD=null}const t=e.touches[0];if(e.touches.length!==1||!viaScr()||t.touchType==='stylus'||(e.target.closest&&e.target.closest('.selbar,.wh,.it .tx,.it .cb')))return;
-  const wh=whAt(t.clientX,t.clientY);if(!wh&&!inFrame(t.clientX,t.clientY,18))return;if(e.cancelable)e.preventDefault();if(!penBusy())GD=wh?widthDrag(S.sel.one,wh,t.clientX):boxDrag(S.sel.one,t.clientX,t.clientY)},{passive:false});
-stage.addEventListener('touchmove',e=>{if(!GD)return;if(e.cancelable)e.preventDefault();const t=e.touches[0];GD.move(t.clientX,t.clientY);if(S.tfDrag){ft=null;S.swipe=null}},{passive:false});
+  const wh=whAt(t.clientX,t.clientY);if(!wh&&!inFrame(t.clientX,t.clientY,18))return;if(e.cancelable&&!tlP)e.preventDefault();if(!penBusy())GD=wh?widthDrag(S.sel.one,wh,t.clientX):boxDrag(S.sel.one,t.clientX,t.clientY)},{passive:false});
+stage.addEventListener('touchmove',e=>{if(!GD)return;if(e.cancelable&&!tlP)e.preventDefault();const t=e.touches[0];GD.move(t.clientX,t.clientY);if(S.tfDrag){ft=null;S.swipe=null}},{passive:false});
 stage.addEventListener('touchend',e=>{if(!GD)return;const g=GD;GD=null;if(g.end()){ft=null;S.swipe=null;if(e.cancelable)e.preventDefault()}},{passive:false});
 stage.addEventListener('touchcancel',()=>{if(GD){GD.end(true);GD=null}});
 const FSAMPLE='สวัสดีค่ะ Aa 123';
@@ -1356,8 +1361,8 @@ stage.addEventListener('touchstart',e=>{panStop();PAN=null;const t=e.touches[0];
   PAN={x:t.clientX,y:t.clientY,sl:stage.scrollLeft,st:stage.scrollTop,on:false,ax:'',q:[]}},{passive:true});
 stage.addEventListener('touchmove',e=>{const P=PAN;if(!P)return;const t=e.touches[0];if(e.touches.length!==1||t.touchType==='stylus'||act||GD||S.pinch||penBusy()){PAN=null;return}
   const dx=t.clientX-P.x,dy=t.clientY-P.y;
-  if(!P.on){if(Math.hypot(dx,dy)<8)return;P.on=true;P.ax=Math.abs(dy)>1.6*Math.abs(dx)?'y':Math.abs(dx)>1.6*Math.abs(dy)?'x':'';P.x=t.clientX;P.y=t.clientY;bb_('pan '+(P.ax||'xy'));if(document.activeElement===scr)scr.blur();if(e.cancelable)e.preventDefault();return}
-  if(e.cancelable)e.preventDefault();if(P.ax!=='x')stage.scrollTop=P.st-dy;if(P.ax!=='y')stage.scrollLeft=P.sl-dx;
+  if(!P.on){if(Math.hypot(dx,dy)<8)return;P.on=true;P.ax=Math.abs(dy)>1.6*Math.abs(dx)?'y':Math.abs(dx)>1.6*Math.abs(dy)?'x':'';P.x=t.clientX;P.y=t.clientY;bb_('pan '+(P.ax||'xy'));if(document.activeElement===scr)scr.blur();if(e.cancelable&&!tlP)e.preventDefault();return}
+  if(e.cancelable&&!tlP)e.preventDefault();if(P.ax!=='x')stage.scrollTop=P.st-dy;if(P.ax!=='y')stage.scrollLeft=P.sl-dx;
   const n=performance.now();P.q.push([n,t.clientX,t.clientY]);while(P.q.length>2&&n-P.q[0][0]>90)P.q.shift()},{passive:false});
 stage.addEventListener('touchend',()=>{const P=PAN;PAN=null;if(!P||!P.on)return;const q=P.q,a=q[0],b=q[q.length-1],n=performance.now();bb_('pan end '+Math.round(stage.scrollTop));
   if(!a||b[0]-a[0]<8||n-b[0]>70)return;const k=clamp;let vx=P.ax==='y'?0:k((b[1]-a[1])/(b[0]-a[0]),-6,6),vy=P.ax==='x'?0:k((b[2]-a[2])/(b[0]-a[0]),-6,6),t0=n,X=stage.scrollLeft,Y=stage.scrollTop;if(Math.hypot(vx,vy)<.15)return;
@@ -1373,7 +1378,7 @@ stage.addEventListener('touchstart',e=>{const f=fingers(e);if(S.pinch&&e.touches
   else if(f.length===1&&!S.pinch&&e.touches.length===1)S.swipe={x:f[0].clientX,y:f[0].clientY,t:performance.now(),sl:stage.scrollLeft,max:stage.scrollWidth-stage.clientWidth};else S.swipe=null},{passive:true});
 stage.addEventListener('touchmove',e=>{const P=S.pinch,f=fingers(e);if(!P||f.length<2)return;
   /* two fingers: the app handles both zoom and pan itself, so iOS never starts its own scroll (that made the page jump on release) */
-  if(e.cancelable)e.preventDefault();const d=Math.hypot(f[0].clientX-f[1].clientX,f[0].clientY-f[1].clientY);P.x=(f[0].clientX+f[1].clientX)/2;P.y=(f[0].clientY+f[1].clientY)/2;
+  if(e.cancelable&&!tlP)e.preventDefault();const d=Math.hypot(f[0].clientX-f[1].clientX,f[0].clientY-f[1].clientY);P.x=(f[0].clientX+f[1].clientX)/2;P.y=(f[0].clientY+f[1].clientY)/2;
   const k=clamp(S.zoom*d/P.d0,.4,3)/S.zoom;P.k=k;if(!P.on&&(Math.abs(k-1)>.03||Math.hypot(P.x-P.x0,P.y-P.y0)>8))P.on=true;if(!P.on)return;
   pagesEl.style.transformOrigin=`${P.sl+P.cx-pagesEl.offsetLeft}px ${P.st+P.cy-pagesEl.offsetTop}px`;pagesEl.style.transform=`translate(${P.x-P.x0}px,${P.y-P.y0}px) scale(${k})`},{passive:false});
 function pinchEnd(){const P=S.pinch;S.pinch=null;pagesEl.style.transform='';if(!P||!P.on)return;stage.scrollLeft=P.sl;stage.scrollTop=P.st;S.zoom=clamp(S.zoom*P.k,.4,3);if(Math.abs(S.zoom-1)<.08)S.zoom=1;layout();P.A.cx=P.x;P.A.cy=P.y;restoreAnchor(P.A);if(tf)tf.moved=true}
@@ -1398,10 +1403,10 @@ stage.addEventListener('touchend',e=>{const t=ft;ft=null;if(!t||e.touches.length
 function fingerTap(cx,cy){
   const pg=cur();if(!pg||!pg.loaded||wrap.hidden)return;const r=cLive.getBoundingClientRect();if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return;
   if(viaScr()&&!(S.sel&&!S.sel.tf)){if(penBusy())return true;const pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt),ae=document.activeElement;
-    if(it&&it.type==='text'){if(S.sel&&S.sel.tf&&S.sel.one===it)openText(it,cx,cy);else pickText(it);return true}
-    if(!it&&inFrame(cx,cy,14)){openText(S.sel.one,cx,cy);return true}
+    if(it&&it.type==='text'){if(S.sel&&S.sel.tf&&S.sel.one===it){openText(it,cx,cy);scr._kb=1}else pickText(it);return true}
+    if(!it&&inFrame(cx,cy,14)){openText(S.sel.one,cx,cy);scr._kb=1;return true}
     if(!it&&(tgtItem()||ae===scr||(ae&&lay.contains(ae)))){if(Date.now()-(scr._ink||0)<1500)return true;if(ae&&ae!==document.body)ae.blur();S.tgt=null;cleanEmpty(pg);scrSync();bb_('tap out');return true}
-    if(!it){scrAt(cx,cy);if(S.tool==='text')newBox(pt);else createLine(pt);scr.focus({preventScroll:true});return true}}
+    if(!it){scrAt(cx,cy);if(S.tool==='text')newBox(pt);else createLine(pt);scr.focus({preventScroll:true});scr._kb=1;return true}}
   const ae=document.activeElement;if(ae&&(lay.contains(ae)||ae===scr)){ae.blur();return true}
   if(S.sel){clearSel();return true}
   const pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt);
@@ -1551,7 +1556,7 @@ function ensureNext(it){
 /* ---------- write anywhere: Scribble text goes to the active line/box at its cursor ---------- */
 ce(scr);scr.spellcheck=false;scr.setAttribute('autocorrect','off');scr.setAttribute('autocapitalize','off');scr.lang='th';
 function tgtItem(){const g=S.tgt,pg=cur();return g&&pg&&pg.loaded?pg.items.find(i=>i.id===g.id&&i.type==='text')||null:null}
-function scrSync(){const on=!!((S.tool==='text'||(S.tool==='tik'&&cfg.engine==='scribble'))&&cur()&&cur().loaded&&!(S.sel&&!S.sel.tf));stage.classList.toggle('scron',on);stage.classList.toggle('hassel',!!(S.sel&&!S.sel.tf));if(!on&&document.activeElement===scr)scr.blur();tfSync();drawCaret()}
+function scrSync(){const on=!!((S.tool==='text'||(S.tool==='tik'&&cfg.engine==='scribble'))&&cur()&&cur().loaded&&!(S.sel&&!S.sel.tf));stage.classList.toggle('scron',on);tlSync(on&&!stage.classList.contains('finger'));stage.classList.toggle('hassel',!!(S.sel&&!S.sel.tf));if(!on&&document.activeElement===scr)scr.blur();tfSync();drawCaret()}
 function caretAt(x,y,host){if(!host)return;const b=host.getBoundingClientRect();if(b.width&&b.height){x=clamp(x,b.left+1,b.right-1);y=clamp(y,b.top+2,b.bottom-2)}
   let r=null;if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);else if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(x,y);if(q){r=document.createRange();r.setStart(q.offsetNode,q.offset)}}
   if(!r||!host.contains(r.startContainer)){r=document.createRange();r.selectNodeContents(host);r.collapse(false)}r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r)}
@@ -1573,10 +1578,10 @@ function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt=
 function pickText(it){S.tgt={id:it.id,pos:null};if(document.activeElement===scr)scr.blur();cleanEmpty(cur());scrSync();drawCaret()}
 function newBox(pt){const pg=cur();cleanEmpty(pg);const x=Math.round(clamp(pt.x,10,W-160)),it={id:'it'+rid(),type:'text',x,y:Math.round(clamp(pt.y-cfg.size*.7,0,pg.h-40)),size:cfg.size,font:cfg.font,color:S.txtC,text:'',w:boxW(x)};
   pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0};scrSync();return it}
-function tgtInsert(str){if(!str)return;if(killed()){bb_('drop');return}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0))return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
+function tgtInsert(str){if(!str)return;if(killed()){bb_('drop');if(!scr._kb)restSoon(250);return}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0))return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
   if(!it||now-(S.tgt.lt||0)>1500)snap();
   if(!it){const p0=scr._p||{x:140,y:160};if(S.tool==='text')it=newBox(p0);else it=createLine(p0)}
-  const g=S.tgt;g.lt=now;
+  scr._ins=now;const g=S.tgt;g.lt=now;
   if(str==='\n'&&it.ln){const nx=ensureNext(it);if(nx&&nx.type==='text'){S.tgt={id:nx.id,pos:String(nx.text||'').length,lt:now}}drawCaret();return}
   const t=String(it.text||''),p=clamp(g.pos??t.length,0,t.length);
   /* separate words written with the pen; letters typed on a keyboard are joined as typed */
@@ -1591,8 +1596,17 @@ function tgtMove(k){const it=tgtItem();if(!it)return;const t=String(it.text||'')
   let i=b.findIndex(v=>v>=p);if(i<0)i=b.length-1;S.tgt.pos=k==='Home'?0:k==='End'?t.length:b[clamp(i+(k==='ArrowLeft'?-1:1),0,b.length-1)];drawCaret()}
 /* the catcher itself is always empty, so backspace and arrows must be read from the key, not from the edit */
 scr.addEventListener('keydown',e=>{scr._key=Date.now();if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Backspace'){e.preventDefault();if(scr.textContent)scrFlush();tgtDelete()}else if(/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();tgtMove(e.key)}});
-function scrFlush(){const v=scr.textContent;if(!v)return;scr.textContent='';tgtInsert(v)}
+/* Scribble writes its text into the catcher itself and finds it there again; the app copies what is new to the active row. The catcher is emptied only after it has lost
+   the focus (restSoon). Refusing or removing the text at once left iOS with a writing session that never matched the page. */
+function scrFlush(){const A=scr._seen||'',B=scr.textContent.replace(/\u00a0/g,' ');if(A===B)return;scr._seen=B;let p=0,q=0;const m=Math.min(A.length,B.length);while(p<m&&A[p]===B[p])p++;while(q<m-p&&A[A.length-1-q]===B[B.length-1-q])q++;
+  const rem=A.slice(p,A.length-q),add=B.slice(p,B.length-q);if(!add)return;if(!scr._kb)restSoon();
+  if(rem&&!killed()){const it=tgtItem(),g=S.tgt;if(it){const t=String(it.text||''),c=clamp(g.pos??t.length,0,t.length);if(t.slice(0,c).endsWith(rem)){it.text=t.slice(0,c-rem.length)+t.slice(c);g.pos=c-rem.length}}}
+  tgtInsert(add)}
+function scrClear(){if(document.activeElement===scr)return;scr._seen='';if(scr.textContent)scr.textContent=''}
+/* the writing field rests (loses the focus) shortly after every burst of pen writing; the next stroke wakes it. The row, its frame and the cursor stay. */
+let restT=0;function restSoon(ms=1800){clearTimeout(restT);restT=setTimeout(()=>{if(SC||scr._comp||scr._kb||document.activeElement!==scr)return;bb_('rest');scr.blur()},ms)}
 scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputType||'';
+  if(!scr._kb&&/^insert(Text|ReplacementText)$/.test(t))return;
   if(/^insert(Text|ReplacementText|FromPaste|FromDrop)$/.test(t)){const v=e.data!=null?e.data:e.dataTransfer?e.dataTransfer.getData('text/plain'):'';e.preventDefault();tgtInsert(v)}
   else if(t==='insertParagraph'||t==='insertLineBreak'){e.preventDefault();tgtInsert('\n')}
   else if(t==='deleteContentBackward'){e.preventDefault();if(!killed())tgtDelete()}
@@ -1610,7 +1624,7 @@ const tapOff=()=>{clearTimeout(scr._tapT);clearTimeout(scr._holdT)};
 scr.addEventListener('pointerdown',e=>{if(idle(e))return;tapOff();const r=cLive.getBoundingClientRect();if(document.activeElement!==scr&&!scr.textContent){scr._p={x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s};scrAt(e.clientX,e.clientY)}
   const t=scr._t={x:e.clientX,y:e.clientY,t:performance.now(),near:nearInk(e.clientX,e.clientY)};
   if(e.pointerType!=='mouse')scr._holdT=setTimeout(()=>{if(scr._t!==t)return;t.held=true;scr._tapAt=Date.now();pageTap(t.x,t.y)},600)});
-scr.addEventListener('pointermove',e=>{if(idle(e)||(e.pointerType==='mouse'&&!e.buttons))return;const t=scr._t;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<=6)return;if(t){if(t.held)return;inkAt(t.x,t.y);scr._t=null;clearTimeout(scr._holdT)}inkAt(e.clientX,e.clientY);if(e.pointerType==='pen')wrOn()});
+scr.addEventListener('pointermove',e=>{if(idle(e)||(!e.buttons&&!e.pressure))return;const t=scr._t;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<=6)return;if(t){if(t.held)return;inkAt(t.x,t.y);scr._t=null;clearTimeout(scr._holdT)}inkAt(e.clientX,e.clientY);if(e.pointerType==='pen')wrOn()});
 scr.addEventListener('pointercancel',e=>{if(idle(e))return;tapOff();if(!(scr._t&&scr._t.held))inkAt(e.clientX||0,e.clientY||0);scr._t=null});
 scr.addEventListener('pointerup',e=>{if(idle(e))return;clearTimeout(scr._holdT);const t=scr._t,x=e.clientX,y=e.clientY;scr._t=null;if(t&&t.held)return;if(!t||t.near){inkAt(x,y);return}
   const pg=cur();if(!pg||!pg.loaded)return;const now=Date.now(),r=cLive.getBoundingClientRect(),hit=tapHit({x:(x-r.left)/S.s,y:(y-r.top)/S.s})||inFrame(x,y,0);scr._tapAt=now;
@@ -1635,18 +1649,22 @@ function scratch(q){if(q.length<6)return false;const pg=cur();if(!pg||!pg.loaded
     if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:L.length};scr._kill=Date.now();dirty(pg);scrSync();if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret();bb_('scratch '+(Z-A));return true}
   return false}
 const killed=()=>scr._kill&&Date.now()-scr._kill<1800&&(scr._down||0)<=scr._kill;
-scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')scr._down=Date.now();SC=e.pointerType==='pen'?{id:e.pointerId,q:[[e.clientX,e.clientY]]}:null},true);
-scr.addEventListener('pointermove',e=>{if(!SC||e.pointerId!==SC.id)return;const c=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const p of c.length?c:[e])SC.q.push([p.clientX,p.clientY])},true);
-for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;scratch(c.q)});
+scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){scr._down=Date.now();clearTimeout(restT)}SC=e.pointerType==='pen'?{id:e.pointerId,q:[[e.clientX,e.clientY]]}:null},true);
+scr.addEventListener('pointermove',e=>{if(!SC||e.pointerId!==SC.id)return;const c=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const p of c.length?c:[e])SC.q.push([p.clientX,p.clientY]);if(scr._kb&&SC.q.length>5&&Math.hypot(e.clientX-SC.q[0][0],e.clientY-SC.q[0][1])>12){scr._kb=0;scrClear()}},true);
+for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]);if(Math.max(...xs)-Math.min(...xs)+Math.max(...ys)-Math.min(...ys)>12)restSoon(2600);scratch(c.q)});
+/* watch: the pen hovers and moves over the page but nothing has touched it for 3 s = let go of the writing field, in case iOS holds the touches back. Also noted for the freeze report. */
+let lastDn=Date.now(),hovN=0,hovAt=0;addEventListener('pointerdown',()=>{lastDn=Date.now();hovN=0},{capture:true,passive:true});
+addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressure)return;const n=Date.now();hovN++;if(n-hovAt>3000){hovAt=n;bb_('ปากกาลอย '+Math.round((n-lastDn)/1000)+'s')}
+  if(hovN>20&&n-lastDn>3000&&document.activeElement===scr&&!scr._kb&&!scr._comp&&n-(scr._ins||0)>1500){hovN=0;bb_('rest ลอย');scr.blur()}},{capture:true,passive:true});
 /* a single pen tap while the cursor is already there: the app moves its own cursor, so iOS need not react (it showed "วาง / ป้อนอัตโนมัติ" over the bar). Dots that belong to writing are left alone. */
 let PT=null;
 scr.addEventListener('touchstart',e=>{const t=e.touches[0];PT=e.touches.length===1&&t.touchType==='stylus'&&document.activeElement===scr&&Date.now()-(scr._ink||0)>2500?{x:t.clientX,y:t.clientY,t:performance.now()}:null},{passive:true});
 scr.addEventListener('touchend',e=>{const p=PT,t=e.changedTouches[0];PT=null;if(p&&t&&!e.touches.length&&performance.now()-p.t<500&&Math.hypot(t.clientX-p.x,t.clientY-p.y)<6&&e.cancelable)e.preventDefault()},{passive:false});
 /* last resort: whatever Scribble leaves in the catcher is moved into the line */
-new MutationObserver(()=>{if(scr.textContent)setTimeout(()=>{if(scr.textContent&&!scr._comp)scrFlush()},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if(scr.textContent&&scr.textContent!==scr._seen)setTimeout(()=>{if(!scr._comp)scrFlush()},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
 scr.addEventListener('compositionstart',()=>{scr._comp=1});
 scr.addEventListener('focus',()=>{const st=stage.scrollTop,sl=stage.scrollLeft;requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-st)>40&&!act){stage.scrollTop=st;stage.scrollLeft=sl}});drawCaret()});
-scr.addEventListener('blur',()=>setTimeout(()=>{if(!S.tfDrag)scrSync()},0));
+scr.addEventListener('blur',()=>{clearTimeout(restT);scr._kb=0;setTimeout(()=>{if(!S.tfDrag)scrSync();scrClear()},0)});
 /* a pen tap on the page while writing: picture = select it, typed text = put the cursor there, empty spot = start a new line/box */
 function pageTap(cx,cy){const pg=cur();if(!pg||!pg.loaded)return;const r=cLive.getBoundingClientRect(),pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt);
   if(it&&it.type==='img'){scr.blur();setSel(new Set(),new Set([it]));return}
