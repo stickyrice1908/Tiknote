@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v11.2 · 21 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v12 · 22 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn upd" id="updBtn" hidden>อัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -107,7 +107,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tab .x{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;flex:none;opacity:.7}
 .tabs .home{width:48px;height:44px;flex:none;display:grid;place-items:center;color:#d9dde3}
 .b1{padding-top:4px}
-.ttl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:18vw;padding:6px;border-radius:8px;text-align:left}
+.ttl::after{content:" ✎";opacity:.4;font-weight:400}.ttl:has(input)::after{content:none}
+.ttlin{font:inherit;font-weight:600;width:min(40vw,380px);border:1.5px solid #2f6fde;border-radius:8px;padding:4px 8px;background:#fff;color:var(--ink);outline:none}
+.ttl{cursor:text;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:18vw;padding:6px;border-radius:8px;text-align:left}
 .tools{display:flex;gap:2px;overflow-x:auto;flex:1;justify-content:safe center;scrollbar-width:none}
 .tools::-webkit-scrollbar{display:none}
 .tb{flex:none;min-width:56px;height:58px;padding:0 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;color:var(--mut)}
@@ -146,7 +148,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
   <div class="bar b1">
     <button class="ib" id="back" aria-label="กลับไปที่ชั้นสมุด"></button>
     <button class="ib" id="sideBtn" aria-label="ดูหน้าทั้งหมด" aria-pressed="false"></button>
-    <button class="ttl" id="ttl"></button>
+    <div class="ttl" id="ttl" role="button" tabindex="0" aria-label="แตะเพื่อแก้ชื่อสมุด"></div>
     <div class="tools" id="tools"></div>
     <button class="ib" id="undo" aria-label="เลิกทำ" disabled></button>
     <button class="ib" id="redo" aria-label="ทำซ้ำ" disabled></button>
@@ -241,6 +243,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @keyframes blink{50%{opacity:0}}
 .it.text:focus,.it .tx:focus{touch-action:none}
 .crop{position:relative;margin:8px auto 0;touch-action:none;background:repeating-conic-gradient(#e9e9e9 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;overflow:hidden}
+.crop,.crop canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 .crop canvas{display:block;width:100%;height:100%;touch-action:none}
 .tord{display:flex;flex-direction:column;gap:5px}
 .tord .row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:var(--chip)}
@@ -607,8 +610,8 @@ const swH=(arr,cur,k)=>arr.map(c=>`<button class="sw" data-${k}="${c}" style="--
 const wdH=(arr,cur,k,div)=>arr.map((w,i)=>`<button class="wd" data-${k}="${i}" aria-label="ขนาด ${i+1}" aria-pressed="${i===cur}"><i style="height:${Math.round(clamp(w/div*1.7,2,12))}px"></i></button>`).join('');
 function renderBar2(){
   const t=S.tool;let h='';
-  if(t==='tik'){const sc=cfg.engine==='scribble';h+=`<span class="tag">${sc?'แปลงลายมือ · iPad (ฟรี)':'แปลงลายมือ · Claude'}</span><div class="seg" role="group" aria-label="ภาษา">${LANG.map(([k,l])=>`<button data-l="${k}" aria-pressed="${S.lang===k}">${l}</button>`).join('')}</div>`;if(!sc&&!S.sample)h+='<span class="hint">ยังเชื่อม Claude ไม่ได้ — จะเก็บเป็นลายมือ</span>'}
-  if(t==='tik'&&cfg.engine==='scribble')h+='<span class="hint">เขียนตรงไหนก็ได้ · แตะที่ว่าง = บรรทัดใหม่</span>';
+  if(t==='tik'){const sc=cfg.engine==='scribble';h+=`<span class="tag">${sc?'แปลงลายมือ · iPad (ฟรี)':'แปลงลายมือ · Claude'}</span>${sc?'':`<div class="seg" role="group" aria-label="ภาษา">${LANG.map(([k,l])=>`<button data-l="${k}" aria-pressed="${S.lang===k}">${l}</button>`).join('')}</div>`}`;if(!sc&&!S.sample)h+='<span class="hint">ยังเชื่อม Claude ไม่ได้ — จะเก็บเป็นลายมือ</span>'}
+  if(t==='tik'&&cfg.engine==='scribble')h+='<span class="hint">เขียนตรงไหนก็ได้ · แตะที่ว่าง = บรรทัดใหม่ · เปลี่ยนภาษาที่ปุ่ม ก/EN ในแถบ Pencil ล่างจอ</span>';
   if(t==='tik'||t==='text'||t==='check')h+=`<button class="fb" data-fontbtn data-menu style="font-family:${ff(cfg.font).replace(/"/g,"'")}">${cfg.font}</button><button class="fb" data-sizebtn data-menu>ขนาด ${cfg.size}</button>`;
   if(t==='shape')h+=`<div class="seg shp" role="group" aria-label="ชนิดรูปทรง">${SHP.map(([k,l])=>`<button data-shp="${k}" aria-pressed="${cfg.shape===k}" aria-label="${l}" title="${l}">${ic(k)}</button>`).join('')}</div><div class="seg" role="group" aria-label="การเติมสี">${[['none','ไม่เติม'],['soft','เติมจาง'],['solid','เติมทึบ']].map(([k,l])=>`<button data-fill="${k}" aria-pressed="${cfg.fill===k}">${l}</button>`).join('')}</div>`;
   if(t==='tik'||t==='pen'||t==='text'||t==='check'||t==='shape')h+=swH(cfg.favs,curPC(),'pc')+'<button class="sw add" data-pal="pen" data-menu aria-label="สีเพิ่มเติม">+</button>';
@@ -669,7 +672,10 @@ async function goPage(i,o={}){const old=cur();
 function prefetch(i){const p=S.pages[i];if(p&&!p.loaded&&!p.loading){p.loading=true;S.store.loadPage(p.nb,p).then(s=>{if(!p.loaded)deser(p,s)}).catch(()=>{}).finally(()=>{p.loading=false})}}
 const goHome=async()=>{if(cur()&&cur().loaded)cleanEmpty(cur());flushTik();clearSel();closePop();if(S.nb){cfg.lastPi[S.nb.id]=S.pi;saveCfg();S.cache.set(S.nb.id,S.pages)}$('#ed').hidden=true;$('#lib').hidden=false;const nb=S.nb;S.nb=null;renderShelf();if($('#gq').value.trim())globalSearch();await flushSave();if(nb)renderShelf()};
 $('#back').onclick=goHome;
-$('#ttl').onclick=()=>S.nb&&editNbDlg(S.nb);
+function renameInline(){const nb=S.nb,t=$('#ttl');if(!nb||t.querySelector('input'))return;const i=el('input','ttlin');i.value=nb.title;i.maxLength=60;i.setAttribute('aria-label','ชื่อสมุด');i.enterKeyHint='done';t.replaceChildren(i);i.focus();i.select();
+  const done=ok=>{if(i._d)return;i._d=1;const v=i.value.trim();if(ok&&v&&v!==nb.title){nb.title=v;markNb(nb);renderShelf();renderTabs();toast('เปลี่ยนชื่อสมุดแล้ว')}t.textContent=nb.title};
+  i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape')done(false)};i.onblur=()=>done(true);i.onclick=e=>e.stopPropagation()}
+$('#ttl').onclick=renameInline;$('#ttl').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='ttl')renameInline()};
 $('#pPrev').onclick=()=>S.pi>0&&goPage(S.pi-1);
 $('#pNext').onclick=()=>S.pi<S.pages.length-1&&goPage(S.pi+1);
 $('#pAdd').onclick=()=>{const pg=cur();if(pg&&!pg.loaded)return;addPage(S.pi+1);goPage(S.pi+1)};
@@ -677,6 +683,7 @@ $('#pNum').onclick=()=>dialog('ไปที่หน้า',b=>{const g=el('div'
 $('#undo').onclick=()=>restore(S.undo,S.redo);
 $('#redo').onclick=()=>restore(S.redo,S.undo);
 $('#more').onclick=e=>{const pg=cur();const okPg=pg&&pg.loaded;menu(e.currentTarget,[
+  ['แก้ชื่อสมุด',renameInline],
   ['แก้ชื่อและสีปก',()=>editNbDlg(S.nb)],
   ['กระดาษหน้านี้…',tplDlg,!okPg],
   ['นำเข้าจาก GoodNotes ต่อจากหน้านี้ (แก้ไขได้)',()=>{if(!S.assets)return toast('นำเข้า PDF ได้เมื่อเปิดแอปใน Claude');S.pdfMode='gn-append';$('#fPdf').click()}],
@@ -844,6 +851,10 @@ function restore(from,to){const pg=cur();if(!pg||!from.length)return;if(document
 
 /* ---------- pointer input ---------- */
 let act=null;
+/* is this screen point on the selected picture/selection (or one of its handles)? fingers may grab it */
+function selAt(cx,cy){const s=S.sel;if(!s||s.tf)return false;const r=cLive.getBoundingClientRect(),pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s};
+  if(s.img&&imgHandle(s.img,pt,36))return true;if(!s.img&&Math.abs(pt.x-s.box[2])<34/S.s&&Math.abs(pt.y-s.box[3])<34/S.s)return true;return pt.x>=s.box[0]&&pt.x<=s.box[2]&&pt.y>=s.box[1]&&pt.y<=s.box[3]}
+stage.addEventListener('touchstart',e=>{if(e.touches.length===1&&cfg.pencil&&e.touches[0].touchType!=='stylus'&&selAt(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()},{passive:false});
 stage.addEventListener('touchstart',e=>{if(e.target.closest('.it,.selbar,.scr,.mvh,.rot'))return;const t=e.touches[0];if(t&&t.touchType==='stylus')e.preventDefault()},{passive:false});
 stage.addEventListener('touchmove',e=>{if(act)e.preventDefault()},{passive:false});
 function lp(e){const r=cLive.getBoundingClientRect();return{x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s,p:e.pointerType==='pen'?Math.round(clamp(e.pressure||.5,.05,1)*100):50}}
@@ -851,10 +862,10 @@ cLive.addEventListener('pointerdown',e=>{
   /* a stroke whose pointer-up never arrived must not block the pen forever */
   if(act&&(e.pointerType==='pen'||e.pointerId===act.id||performance.now()-(act.lt||act.t0)>1500))finishAct();
   const pg=cur();if(act||!pg||!pg.loaded)return;
-  if(e.pointerType==='touch'&&cfg.pencil)return;if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(e.pointerType==='touch'&&cfg.pencil&&!selAt(e.clientX,e.clientY))return;if(e.pointerType==='mouse'&&e.button!==0)return;
   e.preventDefault();try{cLive.setPointerCapture(e.pointerId)}catch(_){}
   if(document.activeElement&&lay.contains(document.activeElement))document.activeElement.blur();
-  const pt=lp(e);act={id:e.pointerId,t0:performance.now(),pt0:pt,tool:S.tool,pen:e.pointerType==='pen'};try{begin(act,pt)}catch(err){console.error(err);act=null}
+  const pt=lp(e);act={id:e.pointerId,t0:performance.now(),pt0:pt,tool:e.pointerType==='touch'&&cfg.pencil?'lasso':S.tool,pen:e.pointerType==='pen',touch:e.pointerType==='touch'};try{begin(act,pt)}catch(err){console.error(err);act=null}
 });
 cLive.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id)return;act.lt=performance.now();act.ce={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType,pressure:e.pressure};const a=act,evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of evs.length?evs:[e])move(a,lp(ev));if(a.need){a.need=0;liveClear();liveT();drawStroke(lx,a.st)}});
 const up=e=>{if(!act||e.pointerId!==act.id)return;const a=act;act=null;try{end(a,lp(e))}catch(err){console.error(err);liveClear()}};
@@ -865,13 +876,13 @@ cLive.addEventListener('pointerup',up);cLive.addEventListener('pointercancel',up
 function edgeLoop(a){const f=()=>{if(act!==a)return;const ce=a.ce;if(ce){const r=stage.getBoundingClientRect(),E=70;let v=0;
   if(ce.clientY>r.bottom-E)v=Math.min(1,(ce.clientY-r.bottom+E)/E);else if(ce.clientY<r.top+E)v=-Math.min(1,(r.top+E-ce.clientY)/E);
   if(v){const b=stage.scrollTop;stage.scrollTop+=v*18;if(stage.scrollTop!==b){S.holdPg=Date.now();move(a,lp(ce))}}}a.es=requestAnimationFrame(f)};a.es=requestAnimationFrame(f)}
-function imgHandle(it,pt){const T=24/S.s,xs=[it.x,it.x+it.w/2,it.x+it.w],ys=[it.y,it.y+it.h/2,it.y+it.h];
+function imgHandle(it,pt,tt){const T=(tt||24)/S.s,xs=[it.x,it.x+it.w/2,it.x+it.w],ys=[it.y,it.y+it.h/2,it.y+it.h];
   for(const [k,x,y] of [['nw',xs[0],ys[0]],['ne',xs[2],ys[0]],['sw',xs[0],ys[2]],['se',xs[2],ys[2]],['n',xs[1],ys[0]],['s',xs[1],ys[2]],['w',xs[0],ys[1]],['e',xs[2],ys[1]]])if(Math.abs(pt.x-x)<T&&Math.abs(pt.y-y)<T)return k;return null}
 function imgRect(a,pt){const [x0,y0,w0,h0]=a.r0,h=a.hd,dx=pt.x-a.p0.x,dy=pt.y-a.p0.y,M=20;
   if(h.length===2){const sx=(h.includes('e')?w0+dx:w0-dx)/w0,sy=(h.includes('s')?h0+dy:h0-dy)/h0,k=Math.max(M/Math.min(w0,h0),(sx+sy)/2),w=w0*k,hh=h0*k;return[h.includes('w')?x0+w0-w:x0,h.includes('n')?y0+h0-hh:y0,w,hh]}
   let x=x0,y=y0,w=w0,hh=h0;if(h==='e')w=Math.max(M,w0+dx);if(h==='w'){w=Math.max(M,w0-dx);x=x0+w0-w}if(h==='s')hh=Math.max(M,h0+dy);if(h==='n'){hh=Math.max(M,h0-dy);y=y0+h0-hh}return[x,y,w,hh]}
 function selGrab(a,pt){const s=S.sel;if(!s||s.tf)return false;
-  if(s.img){const h=imgHandle(s.img,pt);if(h){a.mode='imgrs';a.hd=h;a.p0=pt;a.r0=[s.img.x,s.img.y,s.img.w,s.img.h];return true}}
+  if(s.img){const h=imgHandle(s.img,pt,a.touch?36:24);if(h){a.mode='imgrs';a.hd=h;a.p0=pt;a.r0=[s.img.x,s.img.y,s.img.w,s.img.h];return true}}
   else if(Math.abs(pt.x-s.box[2])<28/S.s&&Math.abs(pt.y-s.box[3])<28/S.s){a.p0=pt;a.mode='resize';a.b0=s.box.slice();return true}
   if(pt.x>=s.box[0]&&pt.x<=s.box[2]&&pt.y>=s.box[1]&&pt.y<=s.box[3]){a.p0=pt;a.mode='move';return true}
   return false}
@@ -1176,7 +1187,7 @@ function renderTabs(){
   const home=el('button','home');home.innerHTML=ic('home');home.setAttribute('aria-label','ชั้นสมุด');home.onclick=goHome;
   t.replaceChildren(home,...cfg.tabs.map(id=>{const nb=S.nbs.find(n=>n.id===id),b=el('div','tab');b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-current',S.nb===nb);
     const dot=el('span','dot');dot.style.setProperty('--c',okC(nb.color));const x=el('button','x');x.innerHTML=ic('close');x.setAttribute('aria-label','ปิดแท็บ '+nb.title);
-    x.onclick=e=>{e.stopPropagation();closeTab(nb)};b.onclick=()=>{if(S.nb!==nb)openNb(nb)};b.onkeydown=e=>{if(e.key==='Enter')b.onclick()};
+    x.onclick=e=>{e.stopPropagation();closeTab(nb)};b.onclick=()=>{if(S.nb!==nb)openNb(nb);else renameInline()};b.onkeydown=e=>{if(e.key==='Enter')b.onclick()};
     b.append(dot,el('span','tn',nb.title),x);return b}));
   const on=t.querySelector('[aria-current=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
 }
@@ -1448,12 +1459,17 @@ scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputTy
   else if(t==='deleteContentBackward'){e.preventDefault();tgtDelete()}
   else if(t.startsWith('delete')||t.startsWith('format')||t==='historyUndo'||t==='historyRedo')e.preventDefault()});
 scr.addEventListener('input',e=>{if(e.isComposing)return;scrFlush()});
-scr.addEventListener('compositionend',()=>setTimeout(scrFlush,0));
+scr.addEventListener('compositionend',()=>{scr._comp=0;setTimeout(scrFlush,0)});
 /* the pen lands on the catcher: remember where (a new line starts there) and put its caret under the pen so iOS never scrolls away */
-scr.addEventListener('pointerdown',e=>{const r=cLive.getBoundingClientRect(),w=scr.getBoundingClientRect();scr._p={x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s};
-  scr.style.paddingLeft=Math.max(0,e.clientX-w.left-4)+'px';scr.style.paddingTop=Math.max(0,e.clientY-w.top-12)+'px';scr._t={x:e.clientX,y:e.clientY,t:performance.now(),ty:e.pointerType}});
+scr.addEventListener('pointerdown',e=>{clearTimeout(scr._tapT);const r=cLive.getBoundingClientRect(),w=scr.getBoundingClientRect();if(document.activeElement!==scr&&!scr.textContent){scr._p={x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s};
+  scr.style.paddingLeft=Math.max(0,e.clientX-w.left-4)+'px';scr.style.paddingTop=Math.max(0,e.clientY-w.top-12)+'px'}scr._t={x:e.clientX,y:e.clientY,t:performance.now(),ty:e.pointerType}});
 scr.addEventListener('pointermove',e=>{const t=scr._t;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>8)scr._t=null});
-scr.addEventListener('pointerup',e=>{const t=scr._t;scr._t=null;if(!t||(t.ty==='touch'&&cfg.pencil)||performance.now()-t.t>450)return;scr._tapAt=Date.now();pageTap(e.clientX,e.clientY)});
+scr.addEventListener('pointerup',e=>{const t=scr._t;scr._t=null;const now=Date.now();if(!t){scr._ink=now;return}if((t.ty==='touch'&&cfg.pencil)||performance.now()-t.t>450){scr._ink=now;return}
+  if(now-(scr._ink||0)<1500){scr._ink=now;return}
+  const x=e.clientX,y=e.clientY;scr._tapAt=now;clearTimeout(scr._tapT);scr._tapT=setTimeout(()=>{if(Date.now()-(scr._ink||0)<1500)return;pageTap(x,y)},380)});
+/* last resort: whatever Scribble leaves in the catcher is moved into the line */
+new MutationObserver(()=>{if(scr.textContent)setTimeout(()=>{if(scr.textContent&&!scr._comp)scrFlush()},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
+scr.addEventListener('compositionstart',()=>{scr._comp=1});
 scr.addEventListener('focus',()=>{const st=stage.scrollTop,sl=stage.scrollLeft;requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-st)>40&&!act){stage.scrollTop=st;stage.scrollLeft=sl}});drawCaret()});
 scr.addEventListener('blur',()=>setTimeout(()=>{if(!S.tfDrag)scrSync()},0));
 /* a pen tap on the page while writing: picture = select it, typed text = put the cursor there, empty spot = start a new line/box */
@@ -1531,9 +1547,10 @@ async function cropDlg(it){
     const box=el('div','crop');box.style.width=cw+'px';box.style.height=ch+'px';const c=el('canvas'),dpr=Math.min(2,devicePixelRatio||1);c.width=Math.round(cw*dpr);c.height=Math.round(ch*dpr);box.append(c);const x=c.getContext('2d');
     const draw=()=>{x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);x.drawImage(im,0,0,cw,ch);x.fillStyle='rgba(0,0,0,.5)';
       if(mode==='rect'){const a0=rc[0]*cw,b0=rc[1]*ch,a1=rc[2]*cw,b1=rc[3]*ch;x.beginPath();x.rect(0,0,cw,ch);x.rect(a0,b0,a1-a0,b1-b0);x.fill('evenodd');x.strokeStyle='#fff';x.lineWidth=2;x.strokeRect(a0,b0,a1-a0,b1-b0);
-        for(const [hx,hy] of [[a0,b0],[a1,b0],[a0,b1],[a1,b1],[(a0+a1)/2,b0],[(a0+a1)/2,b1],[a0,(b0+b1)/2],[a1,(b0+b1)/2]]){x.beginPath();x.arc(hx,hy,8,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#2f6fde';x.lineWidth=2.5;x.stroke()}}
+        for(const [hx,hy] of [[a0,b0],[a1,b0],[a0,b1],[a1,b1],[(a0+a1)/2,b0],[(a0+a1)/2,b1],[a0,(b0+b1)/2],[a1,(b0+b1)/2]]){x.beginPath();x.arc(clamp(hx,9,cw-9),clamp(hy,9,ch-9),8,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#2f6fde';x.lineWidth=2.5;x.stroke()}}
       else if(path&&path.length>1){x.beginPath();x.rect(0,0,cw,ch);path.forEach((q,i)=>i?x.lineTo(q[0]*cw,q[1]*ch):x.moveTo(q[0]*cw,q[1]*ch));x.closePath();x.fill('evenodd');
         x.strokeStyle='#2f6fde';x.lineWidth=2.5;x.setLineDash([7,5]);x.beginPath();path.forEach((q,i)=>i?x.lineTo(q[0]*cw,q[1]*ch):x.moveTo(q[0]*cw,q[1]*ch));x.closePath();x.stroke();x.setLineDash([])}};
+    for(const k of ['touchstart','touchmove'])c.addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},{passive:false});c.addEventListener('contextmenu',e=>e.preventDefault());c.draggable=false;
     let drag=null;const pos=e=>{const r=c.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]};
     c.addEventListener('pointerdown',e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(_){}const [u,v]=pos(e);
       if(mode==='free'){path=[[u,v]];drag={free:1};draw();return}
