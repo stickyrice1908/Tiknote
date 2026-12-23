@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v12.6 · 22 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13 · 23 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -182,8 +182,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .slot>#wrap{margin:0;box-shadow:none}
 .slot>canvas.sc{position:absolute;left:0;top:0;width:100%;height:100%}
 #wrap canvas{position:absolute;left:0;top:0}
-#items,#selw{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;color:#1d1f21}
-#items{overflow:hidden}
+#items,#pics,#selw{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;color:#1d1f21}
+#items,#pics{overflow:hidden}
 .it{position:absolute;white-space:pre-wrap;line-height:1.45;pointer-events:none;overflow-wrap:anywhere}
 .it.tik{white-space:pre}
 .it.text{min-width:40px;padding:0 2px;outline:none;border-radius:4px}
@@ -271,7 +271,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
   <button id="swapBtn" class="swap" hidden></button>
   <div id="stage">
     <div id="edMsg" class="ld" hidden></div>
-    <div id="pages"><div id="wrap" hidden><canvas id="cBg"></canvas><canvas id="cInk"></canvas><canvas id="cLive"></canvas><div id="scr" class="scr" aria-label="เขียนข้อความ"></div><div id="items"></div><div id="selw"></div></div></div>
+    <div id="pages"><div id="wrap" hidden><canvas id="cBg"></canvas><div id="pics"></div><canvas id="cInk"></canvas><canvas id="cLive"></canvas><div id="scr" class="scr" aria-label="เขียนข้อความ"></div><div id="items"></div><div id="selw"></div></div></div>
   </div>
   </div>
   <div class="pbar">
@@ -623,7 +623,7 @@ function menu(btn,list){
 document.addEventListener('pointerdown',e=>{const m=$('#menu'),p=$('#pop');if(!m.hidden&&!m.contains(e.target)&&!e.target.closest('[data-menu]'))m.hidden=true;if(!p.hidden&&!p.contains(e.target))closePop()},true);
 
 /* ---------- editor shell ---------- */
-const scr=$('#scr'),stage=$('#stage'),wrap=$('#wrap'),cBg=$('#cBg'),cInk=$('#cInk'),cLive=$('#cLive'),lay=$('#items'),slay=$('#selw');
+const scr=$('#scr'),stage=$('#stage'),wrap=$('#wrap'),cBg=$('#cBg'),cInk=$('#cInk'),cLive=$('#cLive'),lay=$('#items'),pics=$('#pics'),slay=$('#selw');
 /* touch listeners of the page: while writing (Tik / text) they only listen and never hold a touch back, because iOS then has to wait for the app at every palm and pen touch.
    Scrolling and pinching are already switched off there by touch-action. Order is kept when they are swapped. */
 const TL=[],tlAdd=stage.addEventListener.bind(stage);let tlP=false;
@@ -751,7 +751,7 @@ function layout(){
   wrap.style.width=cw+'px';wrap.style.height=ch+'px';
   const r=Math.min(devicePixelRatio||1,2,Math.sqrt(8e6/(cw*ch)));S.r=r;
   for(const c of [cBg,cInk,cLive]){c.width=Math.round(cw*r);c.height=Math.round(ch*r);c.style.width=cw+'px';c.style.height=ch+'px'}
-  for(const L of [lay,slay]){L.style.width=W+'px';L.style.height=pg.h+'px';L.style.transform=`scale(${S.s})`}lay.style.fontFamily=ff('Sarabun');
+  for(const L of [lay,pics,slay]){L.style.width=W+'px';L.style.height=pg.h+'px';L.style.transform=`scale(${S.s})`}lay.style.fontFamily=ff('Sarabun');
   slotsSync();drawBg();drawInk();renderItems();const z=$('.zv');if(z)z.textContent=Math.round(S.zoom*100)+'%';
 }
 let lastW=0;const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientWidth!==lastW&&!wrap.hidden){lastW=stage.clientWidth;keepPage(layout)}});ro.observe(stage);
@@ -818,7 +818,8 @@ const liveT=()=>lx.setTransform(S.s*S.r,0,0,S.s*S.r,0,0);
 const liveClear=()=>{lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,cLive.width,cLive.height)};
 
 /* ---------- items ---------- */
-const elOf=id=>lay.querySelector(`.it[data-id="${CSS.escape(id)}"]`);
+/* pictures live in their own layer (#pics) under the ink, so pen strokes and typed text always show on top of them */
+const elOf=id=>wrap.querySelector(`.it[data-id="${CSS.escape(id)}"]`);
 const mctx=document.createElement('canvas').getContext('2d');
 function itemRect(it){
   if(it.type==='img')return[it.x,it.y,it.x+it.w,it.y+it.h];
@@ -830,9 +831,10 @@ function itemRect(it){
 }
 function glyphHit(it,pt){const e=elOf(it.id);if(!e||!String(it.text||'').trim())return false;const L=lay.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(e);
   for(const q of r.getClientRects()){if((pt.x>=(q.left-L.left)/S.s-6)&&(pt.x<=(q.right-L.left)/S.s+6)&&(pt.y>=(q.top-L.top)/S.s-4)&&(pt.y<=(q.bottom-L.top)/S.s+4))return true}return false}
-function tapHit(pt){const its=cur().items;for(let i=its.length-1;i>=0;i--){const it=its[i],r=itemRect(it);if(!r||pt.x<r[0]-4||pt.x>r[2]+4||pt.y<r[1]-4||pt.y>r[3]+4)continue;
+const topDown=()=>{const a=cur().items;return[...a.filter(i=>i.type==='img'),...a.filter(i=>i.type!=='img')]};
+function tapHit(pt){const its=topDown();for(let i=its.length-1;i>=0;i--){const it=its[i],r=itemRect(it);if(!r||pt.x<r[0]-4||pt.x>r[2]+4||pt.y<r[1]-4||pt.y>r[3]+4)continue;
   if(it.type==='text'&&!glyphHit(it,pt))continue;return it}return hitItem(pt)}
-function hitItem(pt,pad=4){const its=cur().items;for(let i=its.length-1;i>=0;i--){const r=itemRect(its[i]);if(r&&pt.x>=r[0]-pad&&pt.x<=r[2]+pad&&pt.y>=r[1]-pad&&pt.y<=r[3]+pad)return its[i]}return null}
+function hitItem(pt,pad=4){const its=topDown();for(let i=its.length-1;i>=0;i--){const r=itemRect(its[i]);if(r&&pt.x>=r[0]-pad&&pt.x<=r[2]+pad&&pt.y>=r[1]-pad&&pt.y<=r[3]+pad)return its[i]}return null}
 function preState(){const pg=cur();return{s:pg.strokes.slice(),i:JSON.stringify(pg.items)}}
 function itemEl(it){
   const d=el('div','it '+it.type);d.dataset.id=it.id;d.style.left=it.x+'px';d.style.top=it.y+'px';
@@ -868,9 +870,9 @@ function rowEl(it,r){
 }
 function renderItems(){
   const pg=cur();if(!pg)return;const ae=document.activeElement,keep=ae&&lay.contains(ae)?ae.closest('.it'):null;
-  for(const c of [...lay.children])if(c!==keep)c.remove();
+  for(const c of [...lay.children])if(c!==keep)c.remove();pics.replaceChildren();
   let after=false,kept=false;
-  for(const it of pg.items){if(keep&&keep.dataset.id===it.id){after=true;kept=true;continue}const n=itemEl(it);if(keep&&!after)lay.insertBefore(n,keep);else lay.append(n)}
+  for(const it of pg.items){if(keep&&keep.dataset.id===it.id){after=true;kept=true;continue}const n=itemEl(it);if(it.type==='img')pics.append(n);else if(keep&&!after)lay.insertBefore(n,keep);else lay.append(n)}
   if(keep&&!kept)keep.remove();
   for(const r of S.recos)if(r.pg===pg)lay.append(recoEl(r));
   renderSel();syncEditable();if(S.flash)applyFlash();drawCaret();
@@ -889,7 +891,7 @@ function fixW(it){if(it.type==='text'&&!it.w&&!it.nw)it.w=Math.max(80,W-it.x-20)
 /* while writing: a box without a width gets one that ends 1 cm before the paper edge */
 function growW(it,d){if(it.w)return;if(it.nw){if(it.x+d.offsetWidth<=W-M1)return;delete it.nw}it.w=boxW(it.x);applyW(d,it)}
 function syncEditable(){const on=S.tool==='text'||S.tool==='check'||(S.tool==='tik'&&cfg.engine==='scribble');const vs=viaScr();for(const e of lay.querySelectorAll('.it.text,.it .tx')){if(on&&!(vs&&e.classList.contains('text'))){if(e.contentEditable!=='plaintext-only'&&e.contentEditable!=='true')ce(e)}else{if(document.activeElement===e)e.blur();e.contentEditable='false'}}}
-function refreshItem(it){const o=elOf(it.id),n=itemEl(it);if(o)o.replaceWith(n);else lay.append(n)}
+function refreshItem(it){const o=elOf(it.id),n=itemEl(it);if(o)o.replaceWith(n);else(it.type==='img'?pics:lay).append(n)}
 function recoEl(r){const d=el('div','reco');const b=r.b;Object.assign(d.style,{left:(b[0]-8)+'px',top:(b[1]-8)+'px',width:(b[2]-b[0]+16)+'px',height:(b[3]-b[1]+16)+'px'});r.el=d;return d}
 function createAt(t,pt){
   if(t==='text'&&viaScr())return newBox(pt);
@@ -945,7 +947,7 @@ function selGrab(a,pt){const s=S.sel;if(!s||s.tf)return false;
   return false}
 function begin(a,pt){
   const t=a.tool;
-  if(S.sel&&!S.sel.tf){if(selGrab(a,pt)){edgeLoop(a);return}if(t!=='lasso'){clearSel();a.desel=true}}
+  if(S.sel&&!S.sel.tf){/* the pen writes on a selected picture; fingers (or its handles) move and resize it */const wr=a.pen&&t!=='lasso'&&S.sel.img&&!imgHandle(S.sel.img,pt,24);if(!wr&&selGrab(a,pt)){edgeLoop(a);return}if(t!=='lasso'){clearSel();if(!wr||t==='tik'||t==='text')a.desel=true}}
   if(t==='shape'&&cfg.shape!=='auto'&&cfg.shape!=='free'){a.mode='shp';a.p0=pt;return}
   if(t==='pen'||t==='hl'||t==='tik'||t==='shape'){
     if(t==='tik')clearTimeout(TK.t);
@@ -983,16 +985,16 @@ function end(a,pt){
     if(st.k==='p'&&a.sm&&pt!==a.pt0&&st.p.length>=6){const p=st.p,dx=pt.x-p[p.length-3],dy=pt.y-p[p.length-2];if(dx*dx+dy*dy>.25)p.push(pt.x,pt.y,p[p.length-1])}
     st.b=bb(st.p);liveClear();
     const tap=st.b[2]-st.b[0]<5&&st.b[3]-st.b[1]<5&&performance.now()-a.t0<350;
-    if(tap){const hi=tapHit(pt);if(hi&&hi.type==='img'){setSel(new Set(),new Set([hi]));return}}
+    if(tap&&!a.pen){const hi=tapHit(pt);if(hi&&hi.type==='img'){setSel(new Set(),new Set([hi]));return}}
     if(a.desel&&(tap||t==='tik'))return;
-    if(tap&&t==='tik'){const it=hitItem(pt);if(it&&it.type==='tik'){openPop(it);if(TK.g)TK.t=setTimeout(flushTik,cfg.delay);return}if(cfg.engine==='scribble'){if(!it)createLine(pt);return}}
+    if(tap&&t==='tik'){const it=hitItem(pt);if(it&&it.type==='tik'){openPop(it);if(TK.g)TK.t=setTimeout(flushTik,cfg.delay);return}if(cfg.engine==='scribble'){if(!it||it.type==='img')createLine(pt);return}}
     if(t==='shape'){let ss;if(cfg.shape==='free'){if(tap)return;const p=st.p,n=p.length,tip=[p[n-3],p[n-2]],L=Math.max(14,st.w*5);let from=[p[0],p[1]];for(let i=n-6;i>=0;i-=3){if(dst([p[i],p[i+1]],tip)>=L){from=[p[i],p[i+1]];break}}ss=[st,mk('p',st.c,st.w,P61(dense(arrowHead(tip,from,st.w))))]}else{const sp=tap?null:recogShape(st.p);ss=sp?shapeStrokes(sp,st.c,st.w,cfg.fill):[st]}snap();pg.strokes.push(...ss);ix.setTransform(S.s*S.r,0,0,S.s*S.r,0,0);for(const s of ss)drawStroke(ix,s);dirty(pg);return}
     if(t==='tik'&&cfg.engine==='scribble'&&!S.inkHint){S.inkHint=1;toast('ลายมือนอกบรรทัดจะเก็บเป็นหมึก — แตะที่หน้าเพื่อสร้างบรรทัด แล้วเขียนบนเส้นประ',5000)}
     snap();pg.strokes.push(st);ix.setTransform(S.s*S.r,0,0,S.s*S.r,0,0);drawStroke(ix,st);dirty(pg);if(t==='tik'&&cfg.engine==='claude')tikAdd(st,pg);return}
   if(a.mode==='shp'){liveClear();if(!a.p1||Math.hypot(a.p1.x-a.p0.x,a.p1.y-a.p0.y)<6)return;const ss=shapeStrokes(shapePts(cfg.shape,a.p0,a.p1),S.penC,PW[S.penW],cfg.fill);snap();pg.strokes.push(...ss);ix.setTransform(S.s*S.r,0,0,S.s*S.r,0,0);for(const s of ss)drawStroke(ix,s);dirty(pg);return}
   if(t==='eraser'){liveClear();if(a.marks&&a.marks.size){if(!a.erased){snap();a.erased=true}applyTextErase(a)}if(a.erased)dirty(pg);return}
   if(t==='lasso'){if(a.mode==='lasso'){liveClear();selectPoly(a.poly);if(S.sel&&a.poly.length>3){const q=a.rect?a.poly[2]:a.poly[a.poly.length-1];S.sel.at={x:q.x,y:q.y};placeBar()}}return}
-  if(t==='text'||t==='check'){if(Math.hypot(pt.x-a.pt0.x,pt.y-a.pt0.y)>10)return;const it=tapHit(pt);if(it&&it.type==='img')return setSel(new Set(),new Set([it]));if(it&&it.type==='tik')return openPop(it);if(it&&(it.type==='text'||it.type==='check'))return;createAt(t,pt)}
+  if(t==='text'||t==='check'){if(Math.hypot(pt.x-a.pt0.x,pt.y-a.pt0.y)>10)return;const it=tapHit(pt);if(it&&it.type==='img'&&!a.pen)return setSel(new Set(),new Set([it]));if(it&&it.type==='tik')return openPop(it);if(it&&(it.type==='text'||it.type==='check'))return;createAt(t,pt)}
 }
 function segD2(px,py,ax,ay,bx_,by){const dx=bx_-ax,dy=by-ay,l=dx*dx+dy*dy;let u=l?((px-ax)*dx+(py-ay)*dy)/l:0;u=clamp(u,0,1);const x=ax+u*dx-px,y=ay+u*dy-py;return x*x+y*y}
 /* one eraser pass removes one layer only: highlighter first, then handwriting/drawing, then typed text */
@@ -1113,13 +1115,11 @@ function tfSync(){const it=stage.classList.contains('scron')&&!(S.sel&&!S.sel.tf
   if(it){if(!(S.sel&&S.sel.tf&&S.sel.one===it)){if(S.wide!==it.id)S.wide=null;S.sel={st:new Set(),it:new Set([it]),dx:0,dy:0,one:it,img:null,tf:true};S.sel.box=selBox();renderSel()}else posSel()}
   else if(S.sel&&S.sel.tf&&!S.tfDrag){S.sel=null;for(const e of lay.querySelectorAll('.it.fr'))e.classList.remove('fr');const b=slay.querySelector('.selbox');if(b)b.remove()}}
 function tfOut(it){setTimeout(()=>{if(!S.tfDrag)scrSync()},0)}
-/* a text that is moved, resized or written in comes in front of the pictures that were covering part of it */
-function overImg(it){const a=cur().items,i=a.indexOf(it);if(i<0)return;const q=itemRect(it);if(!a.slice(i+1).some(o=>o.type==='img'&&o.x<q[2]&&o.x+o.w>q[0]&&o.y<q[3]&&o.y+o.h>q[1]))return;a.splice(i,1);a.push(it);const e=elOf(it.id);if(e&&document.activeElement!==e)lay.append(e)}
 /* one move of a text box: used by the finger (anywhere on the frame) and by the mouse (frame edges) */
 function boxDrag(it,x0,y0){const ox=it.x,oy=it.y,pre=preState(),de=elOf(it.id),pg=cur();let mv=false;return{it,
   move(x,y){const px=x-x0,py=y-y0;if(!mv){if(Math.hypot(px,py)<5)return;mv=true;S.tfDrag=true;fixW(it);if(de)applyW(de,it);selDrag(true)}
     it.x=Math.round(clamp(ox+px/S.s,0,W-40));it.y=Math.round(clamp(oy+py/S.s,0,pg.h-20));if(de){de.style.left=it.x+'px';de.style.top=it.y+'px'}posSel();drawCaret()},
-  end(cancel){S.tfDrag=false;selDrag(false);if(!mv)return false;if(cancel){it.x=ox;it.y=oy;if(de){de.style.left=ox+'px';de.style.top=oy+'px'}}else{overImg(it);S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg)}posSel();drawCaret();return true}}}
+  end(cancel){S.tfDrag=false;selDrag(false);if(!mv)return false;if(cancel){it.x=ox;it.y=oy;if(de){de.style.left=ox+'px';de.style.top=oy+'px'}}else{S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg)}posSel();drawCaret();return true}}}
 function gripOn(h,start){h.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();try{h.setPointerCapture(e.pointerId)}catch(_){}
   const id=e.pointerId,g=start(e),mf=ev=>{if(ev.pointerId===id)g.move(ev.clientX,ev.clientY)},uf=ev=>{if(ev.pointerId!==id)return;h.removeEventListener('pointermove',mf);for(const k of ['pointerup','pointercancel','lostpointercapture'])h.removeEventListener(k,uf);g.end()};
   h.addEventListener('pointermove',mf);for(const k of ['pointerup','pointercancel','lostpointercapture'])h.addEventListener(k,uf)});
@@ -1135,7 +1135,7 @@ function widthDrag(it,side,X){const pre=preState(),de=elOf(it.id),pg=cur(),x0=it
   end(){S.tfDrag=false;selDrag(false);if(!mv)return false;
     /* several rows: close the frame up to the longest row, without changing where the rows break */
     if(de&&de.offsetHeight>it.size*LH*1.6){const H=de.offsetHeight,w1=it.w;let w=fitW(it),k=0;do{it.w=Math.min(w1,w);applyW(de,it);w+=2}while(de.offsetHeight!==H&&it.w<w1&&++k<40);if(de.offsetHeight!==H){it.w=w1;applyW(de,it)}S.wide=null}
-    overImg(it);S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg);posSel();drawCaret();return true}}}
+    S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg);posSel();drawCaret();return true}}}
 /* which blue handle is under the finger (the handles let the pen through, so a stroke at the end of the text still writes or scratches out) */
 function whAt(cx,cy){const s=S.sel;if(!s||!s.tf||!s.vis)return'';const L=cLive.getBoundingClientRect(),v=s.vis,x=cx-L.left,y=cy-L.top,a=v[0]*S.s,b=v[2]*S.s;if(y<v[1]*S.s-4||y>v[3]*S.s+4)return'';const m=Math.min(10,(b-a)/3);return x>b-m&&x<b+22?'r':x>a-22&&x<a+m?'l':''}
 /* finger on the framed text box = move the box (never the cursor, never the page) */
@@ -1343,7 +1343,7 @@ async function drawStatic(s,force){
   if(pg===cur())return;let c=s.querySelector('canvas.sc');if(!c){c=el('canvas','sc');s.append(c)}
   const cw=W*S.s,r=Math.min(1.5,devicePixelRatio||1,Math.sqrt(3e6/(cw*pg.h*S.s)));c.width=Math.round(cw*r);c.height=Math.round(pg.h*S.s*r);const x=c.getContext('2d'),sc=S.s*r;
   if(pg.bg)await ready(img(pg.bg.a));for(const it of pg.items)if(it.type==='img')await ready(img(it.a));
-  drawBg(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
+  drawBg(x,pg,sc);drawPics(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
 }
 let scT=0;
 const scrollHeld=()=>cfg.pageMode!=='v'||act||S.pinch||Date.now()-(S.holdPg||0)<500;
@@ -1404,9 +1404,11 @@ function fingerTap(cx,cy){
   const pg=cur();if(!pg||!pg.loaded||wrap.hidden)return;const r=cLive.getBoundingClientRect();if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return;
   if(viaScr()&&!(S.sel&&!S.sel.tf)){if(penBusy())return true;const pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt),ae=document.activeElement;
     if(it&&it.type==='text'){if(S.sel&&S.sel.tf&&S.sel.one===it){openText(it,cx,cy);scr._kb=1}else pickText(it);return true}
-    if(!it&&inFrame(cx,cy,14)){openText(S.sel.one,cx,cy);scr._kb=1;return true}
-    if(!it&&(tgtItem()||ae===scr||(ae&&lay.contains(ae)))){if(Date.now()-(scr._ink||0)<1500)return true;if(ae&&ae!==document.body)ae.blur();S.tgt=null;cleanEmpty(pg);scrSync();bb_('tap out');return true}
-    if(!it){scrAt(cx,cy);if(S.tool==='text')newBox(pt);else createLine(pt);scr.focus({preventScroll:true});scr._kb=1;return true}}
+    if((!it||it.type==='img')&&inFrame(cx,cy,14)){openText(S.sel.one,cx,cy);scr._kb=1;return true}
+    if(it&&it.type==='img'&&!inFrame(cx,cy,14)){scr._noF=Date.now();if(ae&&ae!==document.body)ae.blur();S.tgt=null;cleanEmpty(pg);setSel(new Set(),new Set([it]));return true}
+    /* a frame is open: this tap only closes it. Focus alone (iOS sometimes gives it back to the field after a tap) is not a reason to swallow a tap. */
+    if(!it&&(tgtItem()||(ae&&lay.contains(ae)))){if(Date.now()-(scr._ink||0)<1500)return true;scr._noF=Date.now();if(ae&&ae!==document.body)ae.blur();S.tgt=null;cleanEmpty(pg);scrSync();bb_('tap out');return true}
+    if(!it){scrAt(cx,cy);if(S.tool==='text')newBox(pt);else createLine(pt);scr._noF=0;scr.focus({preventScroll:true});scr._kb=1;return true}}
   const ae=document.activeElement;if(ae&&(lay.contains(ae)||ae===scr)){ae.blur();return true}
   if(S.sel){clearSel();return true}
   const pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt);
@@ -1574,11 +1576,11 @@ function drawCaret(){let c=lay.querySelector('.fcaret');const it=tgtItem(),e=it&
 function textPos(it,cx,cy){const e=elOf(it.id),nd=e&&e.firstChild,t=String(it.text||'');if(!nd||nd.nodeType!==3||cx==null)return t.length;const rg=document.createRange(),gs=segG?[...segG.segment(nd.data)].map(q=>[q.index,q.index+q.segment.length]):[...nd.data].map((c,i)=>[i,i+1]);
   let best=1e12,pos=t.length;for(const [a,b] of gs){rg.setStart(nd,a);rg.setEnd(nd,b);for(const q of rg.getClientRects()){const dy=cy<q.top?q.top-cy:cy>q.bottom?cy-q.bottom:0;for(const [x,p] of [[q.left,a],[q.right,b]]){const d=dy*1e4+Math.abs(cx-x);if(d<best){best=d;pos=p}}}}return Math.min(pos,t.length)}
 function scrAt(cx,cy){const w=scr.getBoundingClientRect();scr.style.paddingLeft=Math.max(0,cx-w.left-4)+'px';scr.style.paddingTop=Math.max(0,cy-w.top-12)+'px'}
-function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:textPos(it,cx,cy)};cleanEmpty(pg);if(cx!=null&&document.activeElement!==scr)scrAt(cx,cy);scrSync();scr.focus({preventScroll:true});drawCaret()}
-function pickText(it){S.tgt={id:it.id,pos:null};if(document.activeElement===scr)scr.blur();cleanEmpty(cur());scrSync();drawCaret()}
+function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:textPos(it,cx,cy)};cleanEmpty(pg);if(cx!=null&&document.activeElement!==scr)scrAt(cx,cy);scrSync();scr._noF=0;scr.focus({preventScroll:true});drawCaret()}
+function pickText(it){scr._noF=Date.now();S.tgt={id:it.id,pos:null};if(document.activeElement===scr)scr.blur();cleanEmpty(cur());scrSync();drawCaret()}
 function newBox(pt){const pg=cur();cleanEmpty(pg);const x=Math.round(clamp(pt.x,10,W-160)),it={id:'it'+rid(),type:'text',x,y:Math.round(clamp(pt.y-cfg.size*.7,0,pg.h-40)),size:cfg.size,font:cfg.font,color:S.txtC,text:'',w:boxW(x)};
   pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0};scrSync();return it}
-function tgtInsert(str){if(!str)return;if(killed()){bb_('drop');if(!scr._kb)restSoon(250);return}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0))return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
+function tgtInsert(str){if(!str)return;if(!scr._kb){const k=scratchSign(str);if(k===''){bb_('drop');restSoon(250);return}str=k;if(hovScratch(str)){bb_('drop ลอย');restSoon(250);return}}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0))return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
   if(!it||now-(S.tgt.lt||0)>1500)snap();
   if(!it){const p0=scr._p||{x:140,y:160};if(S.tool==='text')it=newBox(p0);else it=createLine(p0)}
   scr._ins=now;const g=S.tgt;g.lt=now;
@@ -1587,7 +1589,7 @@ function tgtInsert(str){if(!str)return;if(killed()){bb_('drop');if(!scr._kb)rest
   /* separate words written with the pen; letters typed on a keyboard are joined as typed */
   if(Date.now()-(scr._ink||0)<4000&&Date.now()-(scr._key||0)>300&&/^[A-Za-z0-9]/.test(str)&&/[A-Za-z0-9.,!?:;)]$/.test(t.slice(0,p)))str=' '+str;
   {const a=fixText(t.slice(0,p)+str),b=t.slice(p),f=fixText(a+b);it.text=f;g.pos=f===a+b?a.length:Math.min(f.length,a.length)}
-  const e=elOf(it.id);if(e&&document.activeElement!==e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim());growW(it,e)}overImg(it);
+  const e=elOf(it.id);if(e&&document.activeElement!==e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim());growW(it,e)}
   dirty(pg);if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret()}
 function tgtDelete(){const it=tgtItem();if(!it)return;const g=S.tgt,t=String(it.text||''),p=clamp(g.pos??t.length,0,t.length);if(!p)return;snap();
   const parts=segG?[...segG.segment(t.slice(0,p))]:null,k=parts&&parts.length?parts[parts.length-1].segment.length:1;it.text=t.slice(0,p-k)+t.slice(p);g.pos=p-k;
@@ -1599,12 +1601,18 @@ scr.addEventListener('keydown',e=>{scr._key=Date.now();if(e.isComposing||e.ctrlK
 /* Scribble writes its text into the catcher itself and finds it there again; the app copies what is new to the active row. The catcher is emptied only after it has lost
    the focus (restSoon). Refusing or removing the text at once left iOS with a writing session that never matched the page. */
 function scrFlush(){const A=scr._seen||'',B=scr.textContent.replace(/\u00a0/g,' ');if(A===B)return;scr._seen=B;let p=0,q=0;const m=Math.min(A.length,B.length);while(p<m&&A[p]===B[p])p++;while(q<m-p&&A[A.length-1-q]===B[B.length-1-q])q++;
-  const rem=A.slice(p,A.length-q),add=B.slice(p,B.length-q);if(!add)return;if(!scr._kb)restSoon();
+  const rem=A.slice(p,A.length-q),add=B.slice(p,B.length-q);if(!scr._kb)restSoon();
+  /* Scribble removed letters itself (its own scratch-out): remove them from the row too, unless the app has just done so */
+  if(!add){const it=tgtItem();if(!it||scr._kb||Date.now()-(scr._kill||0)<3000)return;const t=String(it.text||''),c=clamp(S.tgt.pos??t.length,0,t.length),r=rem.trim(),i=r?t.slice(0,c).lastIndexOf(r):-1;
+    if(i<0||r.length<2&&i+r.length<c-1){bb_('ลบตามไม่ได้ '+rem.length);return}snap();it.text=t.slice(0,i)+t.slice(i+r.length);S.tgt.pos=c-r.length;const e=elOf(it.id);if(e){e.textContent=it.text;e.classList.toggle('empty',!it.text.trim())}
+    dirty(cur());if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret();bb_('ลบตาม '+r.length);return}
   if(rem&&!killed()){const it=tgtItem(),g=S.tgt;if(it){const t=String(it.text||''),c=clamp(g.pos??t.length,0,t.length);if(t.slice(0,c).endsWith(rem)){it.text=t.slice(0,c-rem.length)+t.slice(c);g.pos=c-rem.length}}}
   tgtInsert(add)}
 function scrClear(){if(document.activeElement===scr)return;scr._seen='';if(scr.textContent)scr.textContent=''}
 /* the writing field rests (loses the focus) shortly after every burst of pen writing; the next stroke wakes it. The row, its frame and the cursor stay. */
-let restT=0;function restSoon(ms=1800){clearTimeout(restT);restT=setTimeout(()=>{if(SC||scr._comp||scr._kb||document.activeElement!==scr)return;bb_('rest');scr.blur()},ms)}
+let restT=0;function restSoon(ms=1800){clearTimeout(restT);restT=setTimeout(()=>{if(scr._kb||document.activeElement!==scr)return;const n=Date.now();if(SC&&n-SC.t>6000)SC=null;
+  /* strokes of a Scribble session often do not reach the page, so a pen moving just above the paper means: still writing. Wait, but not for ever. */
+  if(SC||scr._comp||n-hovAtN<900&&n-Math.max(scr._ins||0,scr._down||0)<10000){restSoon(600);return}bb_('rest');scr.blur()},ms)}
 scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputType||'';
   if(!scr._kb&&/^insert(Text|ReplacementText)$/.test(t))return;
   if(/^insert(Text|ReplacementText|FromPaste|FromDrop)$/.test(t)){const v=e.data!=null?e.data:e.dataTransfer?e.dataTransfer.getData('text/plain'):'';e.preventDefault();tgtInsert(v)}
@@ -1632,30 +1640,43 @@ scr.addEventListener('pointerup',e=>{if(idle(e))return;clearTimeout(scr._holdT);
 /* scratch out: a zigzag of the pen over typed letters deletes them (as in GoodNotes). Scribble also reads the zigzag as a letter; that letter is dropped (scr._kill). */
 let SC=null;
 const turns=(a,h)=>{let n=0,d=0,e=a[0];for(const v of a){if(d>=0&&v>e||d<=0&&v<e){if(!d&&Math.abs(v-a[0])<h)continue;if(!d)d=v>a[0]?1:-1;e=v}else if(d&&Math.abs(v-e)>=h){d=-d;e=v;n++}}return n};
-function scratch(q){if(q.length<6)return false;const pg=cur();if(!pg||!pg.loaded)return false;const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=x1-x0,h=y1-y0,my=(y0+y1)/2;
+function scratch(q,hv){if(q.length<6)return false;let miss='';const pg=cur();if(!pg||!pg.loaded)return false;const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=x1-x0,h=y1-y0,my=(y0+y1)/2;
   if(w<14)return false;let len=0;for(let i=1;i<q.length;i++)len+=Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]);
   for(const it of [...pg.items].reverse()){if(it.type!=='text'||!String(it.text||'').trim())continue;const e=elOf(it.id),nd=e&&e.firstChild;if(!nd||nd.nodeType!==3||nd.data!==it.text)continue;
-    const b=e.getBoundingClientRect(),R=it.size*LH*S.s;if(x1<b.left||x0>b.right||my<b.top-R*.2||my>b.bottom+R*.2||h>R*2.2)continue;
+    const b=e.getBoundingClientRect(),R=it.size*LH*S.s;if(x1<b.left||x0>b.right||my<b.top-R*.4||my>b.bottom+R*.4||h>R*3.2)continue;
     const nx=turns(xs,Math.max(9,R*.45)),ny=turns(ys,Math.max(5,R*.2)),back=xs[xs.length-1]-xs[0]<-.4*w;
-    if(!(nx>=3&&len>2.6*w||ny>=(back?3:5)&&len>(back?1.1:1.4)*w))continue;
+    /* there-and-back-and-there along a word (two turns) counts when it is wide and flat; letters written there are narrower */
+    const flat=nx===2&&!hv&&w>R*1.7&&h<R*1.1&&len>2.3*w;
+    if(!(nx>=3&&len>2.6*w||flat||ny>=(back?3:5)&&len>(back?1.1:1.4)*w&&h<=R*2.2)){if(nx>1||ny>1)miss=`nx${nx} ny${ny} w${Math.round(w)} h${Math.round(h)} len${Math.round(len)} R${Math.round(R)}`;continue}
     const rg=document.createRange(),t=it.text,G=(segG?[...segG.segment(t)].map(s=>[s.index,s.index+s.segment.length]):[...t].map((c,i)=>[i,i+1])).map(([a,z])=>{rg.setStart(nd,a);rg.setEnd(nd,z);const c=[...rg.getClientRects()].find(c=>c.width)||rg.getBoundingClientRect();return{a,z,l:c.left,r:c.right,m:(c.left+c.right)/2,t:c.top,b:c.bottom}});
     let best=null;for(const g of G){const d=my<g.t?g.t-my:my>g.b?my-g.b:0;if(!best||d<best.d)best={d,t:g.t}}
     const row=G.filter(g=>Math.abs(g.t-best.t)<R*.5),hit=row.filter(g=>g.m>x0-2&&g.m<x1+2&&t.slice(g.a,g.z)!=='\n');if(!hit.length)continue;
-    const on=Math.min(x1,Math.max(...row.map(g=>g.r)))-Math.max(x0,Math.min(...row.map(g=>g.l)));if(on<Math.min(w*(nx>=3||back?.3:.45),.8*(Math.max(...row.map(g=>g.r))-Math.min(...row.map(g=>g.l)))))continue;
+    const on=Math.min(x1,Math.max(...row.map(g=>g.r)))-Math.max(x0,Math.min(...row.map(g=>g.l)));if(on<Math.min(w*(nx>=2||back?.3:.45),.8*(Math.max(...row.map(g=>g.r))-Math.min(...row.map(g=>g.l)))))continue;
     let A=hit[0].a,Z=hit[hit.length-1].z;
     /* most of a word scratched = the whole word */
     try{for(const s of new Intl.Segmenter('th',{granularity:'word'}).segment(t)){const a=s.index,z=a+s.segment.length;if(!s.isWordLike||z<=A||a>=Z)continue;const all=G.filter(g=>g.a>=a&&g.a<z),k=all.filter(g=>hit.includes(g));if(k.length>=all.length*.6){A=Math.min(A,a);Z=Math.max(Z,z)}}}catch(_){}
     snap();let L=t.slice(0,A),Q=t.slice(Z);if(/ $/.test(L)&&/^ /.test(Q))Q=Q.slice(1);it.text=L+Q;e.textContent=it.text;e.classList.toggle('empty',!it.text.trim());if(S.wide===it.id)S.wide=null;S.scId=it.id;
-    if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:L.length};scr._kill=Date.now();dirty(pg);scrSync();if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret();bb_('scratch '+(Z-A));return true}
-  return false}
+    if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:L.length};scr._kill=Date.now();scr._kz=scr._kill;dirty(pg);scrSync();if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret();bb_((hv?'scratch ลอย ':'scratch ')+(Z-A));return true}
+  if(miss)bb_('ขีดไม่ผ่าน '+miss);return false}
 const killed=()=>scr._kill&&Date.now()-scr._kill<1800&&(scr._down||0)<=scr._kill;
-scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){scr._down=Date.now();clearTimeout(restT)}SC=e.pointerType==='pen'?{id:e.pointerId,q:[[e.clientX,e.clientY]]}:null},true);
+/* text that arrives after a scratch: '' = it is only the sign Scribble read from the zigzag. It can come late, also after the pen has landed again. */
+const SIGN=/^[\s\u2190-\u21ff\u2200-\u22ff\u25a0-\u25ff\u2700-\u27bf~\-_=<>^«»‹›|\\/*#≈]+/;
+function scratchSign(str){const k=scr._kz||0,n=Date.now(),d=n-k;if(!k||d>6000)return str;const L=str.trim().length,dn=scr._down||0;
+  if(dn<=k?(d<1800&&L<=4||d<3500&&L<=2):(n-dn<450&&L<=2)){scr._kz=n-3500;return''}
+  return str.replace(SIGN,'')}
+/* iOS often keeps the pen strokes of a Scribble session to itself: no pointerdown reaches the page, at most hover moves. If those moves are a wide zigzag over typed letters
+   and Scribble delivers a single character for it, it was a scratch too. */
+/* two pieces of one scratch lie over each other; two strokes of a letter mostly lie side by side */
+const over2=(a,b)=>{const m=q=>{const x=q.map(p=>p[0]);return[Math.min(...x),Math.max(...x)]},[a0,a1]=m(a),[b0,b1]=m(b),o=Math.min(a1,b1)-Math.max(a0,b0);return o>.6*Math.max(a1-a0,b1-b0)&&o>20};
+let HV=[];
+function hovScratch(str){const n=Date.now(),q=HV.filter(p=>n-p[2]<3500);if(str.trim().length!==1||q.length<12||n-(scr._down||0)<1200)return false;const it=tgtItem(),xs=q.map(p=>p[0]);if(Math.max(...xs)-Math.min(...xs)<(it?it.size:cfg.size)*LH*S.s*1.1)return false;HV=[];return scratch(q,true)}
+scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){scr._down=Date.now();scr._noF=0;clearTimeout(restT)}SC=e.pointerType==='pen'?{id:e.pointerId,t:Date.now(),q:[[e.clientX,e.clientY]]}:null},true);
 scr.addEventListener('pointermove',e=>{if(!SC||e.pointerId!==SC.id)return;const c=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const p of c.length?c:[e])SC.q.push([p.clientX,p.clientY]);if(scr._kb&&SC.q.length>5&&Math.hypot(e.clientX-SC.q[0][0],e.clientY-SC.q[0][1])>12){scr._kb=0;scrClear()}},true);
-for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]);if(Math.max(...xs)-Math.min(...xs)+Math.max(...ys)-Math.min(...ys)>12)restSoon(2600);scratch(c.q)});
-/* watch: the pen hovers and moves over the page but nothing has touched it for 3 s = let go of the writing field, in case iOS holds the touches back. Also noted for the freeze report. */
-let lastDn=Date.now(),hovN=0,hovAt=0;addEventListener('pointerdown',()=>{lastDn=Date.now();hovN=0},{capture:true,passive:true});
-addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressure)return;const n=Date.now();hovN++;if(n-hovAt>3000){hovAt=n;bb_('ปากกาลอย '+Math.round((n-lastDn)/1000)+'s')}
-  if(hovN>20&&n-lastDn>3000&&document.activeElement===scr&&!scr._kb&&!scr._comp&&n-(scr._ins||0)>1500){hovN=0;bb_('rest ลอย');scr.blur()}},{capture:true,passive:true});
+for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;{/* a scratch lifted half-way: join it with the piece just before */const n=Date.now(),v=scr._sq;scr._sq=null;if(scratch(c.q))c.ok=1;else if(v&&c.t-v.t<450&&c.q.length>3&&over2(v.q,c.q)&&scratch(v.q.concat(c.q)))c.ok=1;else scr._sq={q:c.q,t:n}}const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]);if(Math.max(...xs)-Math.min(...xs)+Math.max(...ys)-Math.min(...ys)>12)restSoon(2600)});
+/* watch: the pen hovers and moves over the page but nothing has touched it for 10 s = let go of the writing field, in case iOS holds the touches back. Also noted for the freeze report. */
+let lastDn=Date.now(),hovN=0,hovAt=0,hovAtN=0;addEventListener('pointerdown',()=>{lastDn=Date.now();hovN=0},{capture:true,passive:true});
+addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressure)return;const n=Date.now();hovN++;hovAtN=n;HV.push([e.clientX,e.clientY,n]);if(HV.length>600)HV.splice(0,200);if(n-hovAt>3000){hovAt=n;bb_('ปากกาลอย '+Math.round((n-lastDn)/1000)+'s')}
+  if(hovN>20&&n-lastDn>10000&&document.activeElement===scr&&!scr._kb&&!scr._comp&&n-(scr._ins||0)>10000){hovN=0;bb_('rest ลอย');scr.blur()}},{capture:true,passive:true});
 /* a single pen tap while the cursor is already there: the app moves its own cursor, so iOS need not react (it showed "วาง / ป้อนอัตโนมัติ" over the bar). Dots that belong to writing are left alone. */
 let PT=null;
 scr.addEventListener('touchstart',e=>{const t=e.touches[0];PT=e.touches.length===1&&t.touchType==='stylus'&&document.activeElement===scr&&Date.now()-(scr._ink||0)>2500?{x:t.clientX,y:t.clientY,t:performance.now()}:null},{passive:true});
@@ -1663,14 +1684,15 @@ scr.addEventListener('touchend',e=>{const p=PT,t=e.changedTouches[0];PT=null;if(
 /* last resort: whatever Scribble leaves in the catcher is moved into the line */
 new MutationObserver(()=>{if(scr.textContent&&scr.textContent!==scr._seen)setTimeout(()=>{if(!scr._comp)scrFlush()},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
 scr.addEventListener('compositionstart',()=>{scr._comp=1});
-scr.addEventListener('focus',()=>{const st=stage.scrollTop,sl=stage.scrollLeft;requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-st)>40&&!act){stage.scrollTop=st;stage.scrollLeft=sl}});drawCaret()});
+scr.addEventListener('focus',()=>{/* iOS focused the field by itself right after a finger tap that closed or picked a frame: let go again, or the keyboard stays */if(scr._noF&&Date.now()-scr._noF<700){scr._noF=0;bb_('refocus');setTimeout(()=>{if(document.activeElement===scr&&!SC&&!scr._kb)scr.blur()},0);return}const st=stage.scrollTop,sl=stage.scrollLeft;requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-st)>40&&!act){stage.scrollTop=st;stage.scrollLeft=sl}});drawCaret()});
 scr.addEventListener('blur',()=>{clearTimeout(restT);scr._kb=0;setTimeout(()=>{if(!S.tfDrag)scrSync();scrClear()},0)});
 /* a pen tap on the page while writing: picture = select it, typed text = put the cursor there, empty spot = start a new line/box */
 function pageTap(cx,cy){const pg=cur();if(!pg||!pg.loaded)return;const r=cLive.getBoundingClientRect(),pt={x:(cx-r.left)/S.s,y:(cy-r.top)/S.s},it=tapHit(pt);
-  if(it&&it.type==='img'){scr.blur();setSel(new Set(),new Set([it]));return}
+  /* the pen on a picture opens a row/box there, like on empty paper; a mouse selects the picture */
+  if(it&&it.type==='img'&&S.nat){scr.blur();setSel(new Set(),new Set([it]));return}
   if(it&&it.type==='tik'){openPop(it);return}
   if(it&&it.type==='text'){if(viaScr())return openText(it,cx,cy);const e=elOf(it.id);if(e){ce(e);e.focus();caretAt(cx,cy,e)}return}
-  if(it)return;if(viaScr()&&inFrame(cx,cy,0))return openText(S.sel.one,cx,cy);
+  if(it&&it.type!=='img')return;if(viaScr()&&inFrame(cx,cy,0))return openText(S.sel.one,cx,cy);
   if(S.tool==='text'){if(!viaScr())scr.blur();createAt('text',pt)}else createLine(pt)}
 document.addEventListener('selectionchange',()=>{const ae=document.activeElement;if(!ae||!ae.classList||!ae.classList.contains('text')||!lay.contains(ae))return;const pg=cur(),it=pg&&pg.items.find(i=>i.id===ae.dataset.id);if(!it)return;
   const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);if(!ae.contains(r.endContainer))return;const q=document.createRange();q.selectNodeContents(ae);q.setEnd(r.endContainer,r.endOffset);
@@ -1697,7 +1719,7 @@ async function drawThumb(pg,c){
   if(!pg.loaded){try{const s=await S.store.loadPage(pg.nb,pg);if(!pg.loaded)deser(pg,s)}catch(e){return}}
   const r=Math.min(2,devicePixelRatio||1);c.width=Math.round(150*r);c.height=Math.round(150*pg.h/W*r);const x=c.getContext('2d'),sc=c.width/W;
   if(pg.bg)await ready(img(pg.bg.a));for(const it of pg.items)if(it.type==='img')await ready(img(it.a));
-  drawBg(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
+  drawBg(x,pg,sc);drawPics(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
 }
 const thQ=new Set();let thLT=0;
 function thumbLater(pg){if(side.hidden)return;thQ.add(pg);clearTimeout(thLT);thLT=setTimeout(()=>{for(const c of thumbs.querySelectorAll('canvas'))if(thQ.has(c._pg)&&c.width)drawThumb(c._pg,c);thQ.clear()},1500)}
@@ -1723,7 +1745,7 @@ async function insertImages(files){
   if(!ok)return toast('แทรกรูปไม่สำเร็จ');
   const U=pg.undo||(pg.undo=[]);U.push(pre);if(U.length>80)U.shift();if(pg.redo)pg.redo.length=0;dirty(pg);renderThumbs();
   if(pg===cur()){uiUndo();clearSel();renderItems();setSel(new Set(),new Set(mine))}
-  toast(`แทรก ${ok} รูปแล้ว`+(fail?` · ไม่สำเร็จ ${fail} รูป`:'')+' — ลากเพื่อย้าย ลากจุดที่ขอบเพื่อย่อขยาย กด ✂︎ ในแถบเพื่อครอบตัด',5000);
+  toast(`แทรก ${ok} รูปแล้ว`+(fail?` · ไม่สำเร็จ ${fail} รูป`:'')+' — ลากด้วยนิ้วเพื่อย้าย ลากจุดที่ขอบเพื่อย่อขยาย ใช้ปากกาเขียนบนรูปได้เลย กด ✂︎ ในแถบเพื่อครอบตัด',5000);
 }
 const ROT=new Set();async function rotateImg(it){if(ROT.has(it.id))return;ROT.add(it.id);try{const im=img(it.a);await ready(im);if(!im.naturalWidth)throw 0;const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=h;c.height=w;const g=c.getContext('2d');
   let src=null;try{src=await getBlob(it.a)}catch(_){}const png=src&&src.type==='image/png';if(!png){g.fillStyle='#fff';g.fillRect(0,0,h,w)}g.translate(h,0);g.rotate(Math.PI/2);g.drawImage(im,0,0);
@@ -1895,10 +1917,11 @@ async function importGN(file){
 /* ---------- export ---------- */
 const segW=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
 function wrapLines(x,t,max){const out=[];for(const para of String(t||'').split('\n')){const parts=segW?[...segW.segment(para)].map(s=>s.segment):[...para];let line='';for(const w of parts){if(line&&x.measureText(line+w).width>max){out.push(line);line=w.trimStart()}else line+=w}out.push(line)}return out}
+function drawPics(x,pg,sc){x.setTransform(sc,0,0,sc,0,0);for(const it of pg.items)if(it.type==='img'){const im=img(it.a);if(im.naturalWidth)x.drawImage(im,it.x,it.y,it.w,it.h)}}
 function drawItemsTo(x,pg,sc){
   x.setTransform(sc,0,0,sc,0,0);x.textBaseline='top';
   for(const it of pg.items){
-    if(it.type==='img'){const im=img(it.a);if(im.naturalWidth)x.drawImage(im,it.x,it.y,it.w,it.h);continue}
+    if(it.type==='img')continue;
     const col=okC(it.color),lh=it.size*LH,off=(lh-it.size)/2;x.font=`${it.size}px ${ff(it.font||'Sarabun')}`;x.fillStyle=col;
     if(it.type==='tik')tikText(it).split('\n').forEach((l,i)=>x.fillText(l,it.x,it.y+off+i*lh));
     else if(it.type==='text')wrapLines(x,it.text,it.w?it.w-4:it.nw?1e9:W-it.x-24).forEach((l,i)=>x.fillText(l,it.x+2,it.y+off+i*lh));
@@ -1914,7 +1937,7 @@ async function exportPdf(){
     for(const pg of S.pages){if(!pg.loaded)deser(pg,await S.store.loadPage(pg.nb,pg));
       const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(pg.h*sc);const x=c.getContext('2d');
       if(pg.bg)await ready(img(pg.bg.a));for(const it of pg.items)if(it.type==='img')await ready(img(it.a));
-      drawBg(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
+      drawBg(x,pg,sc);drawPics(x,pg,sc);drawInk(x,pg,sc,true);drawItemsTo(x,pg,sc);
       const wp=595.28,hp=wp*pg.h/W,o=hp>=wp?'p':'l';if(!pdf)pdf=new jsPDF({unit:'pt',format:[wp,hp],orientation:o});else pdf.addPage([wp,hp],o);
       pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,wp,hp)}
     const name=(S.nb.title.replace(/[^\p{L}\p{M}\p{N} _.-]/gu,'').trim()||'TikNote')+'.pdf';
