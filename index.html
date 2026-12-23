@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.5 · 23 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.6 · 23 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -1644,7 +1644,7 @@ function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt=
 function pickText(it){if(S.sel&&S.sel.tf&&S.sel.one===it)setMv(true);scr._noF=Date.now();S.mv=true;S.tgt={id:it.id,pos:null};if(document.activeElement===scr)scr.blur();cleanEmpty(cur());scrSync();drawCaret()}
 function newBox(pt){const pg=cur();cleanEmpty(pg);const x=Math.round(clamp(pt.x,10,W-160)),it={id:'it'+rid(),type:'text',x,y:Math.round(clamp(pt.y-cfg.size*.7,0,pg.h-40)),size:cfg.size,font:cfg.font,color:S.txtC,text:'',w:boxW(x)};
   pg.items.push(it);lay.append(itemEl(it));S.mv=false;S.tgt={id:it.id,pos:0};scrSync();return it}
-function tgtInsert(str,raw){if(!str)return;if(S.ts){if(scr._kb&&!raw&&!S.ts.auto)tsCut();else tsOff()}if(!scr._kb&&!raw){const k=scratchSign(str);if(k===''){bb_('drop');return}str=k;if(hovScratch(str)){bb_('drop ลอย');return}}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0)&&!raw){bb_('drop จุด');return}const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
+function tgtInsert(str,raw){if(!str)return;if(S.ts){if(scr._kb&&!raw&&!S.ts.auto)tsCut();else tsOff()}if(!scr._kb&&!raw){if(str.trim()&&!str.replace(SIGN,'')){bb_('เครื่องหมาย '+[...str.trim()].slice(0,3).map(c=>c.codePointAt(0).toString(16)).join(' '));signScratch()}const k=scratchSign(str);if(k===''){bb_('drop');return}str=k;if(hovScratch(str)){bb_('drop ลอย');return}}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0)&&!raw){bb_('drop จุด');return}const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
   if(!it||now-(S.tgt.lt||0)>1500)snap();
   if(!it){const p0=scr._p||{x:140,y:160};if(S.tool==='text')it=newBox(p0);else it=createLine(p0)}
   scr._ins=now;if(S.mv)setMv(false);const g=S.tgt;g.lt=now;
@@ -1676,6 +1676,17 @@ function scrFlush(){const A=scr._seen||'',B=scr.textContent.replace(/\u00a0/g,' 
   tgtInsert(add);if(back&&S.tgt){S.tgt.pos=(S.tgt.pos||0)+back;drawCaret()}}
 /* Scribble hands its text to the document's selection. If that is no longer inside the field although the field still has the focus (the Scribble bar stays on screen),
    the ink disappears and no event reaches the page: the writing is lost. So the selection is put back whenever it has left, and checked again each time the pen comes near. */
+/* In every report a scratch is followed by an input event without a type, or by a lone sign (arrow, dash ...). When such a one comes and the app has not deleted anything for it,
+   the scratch was missed: try the last pen stroke again with looser rules, or, if iOS kept the stroke to itself, take the place where the pen hovered over typed letters. */
+function signScratch(){const n=Date.now(),k=scr._kz||0,dn=scr._down||0;if(scr._kb||!viaScr()||!tgtItem())return false;
+  /* it belongs to a scratch already done */if(dn<=k&&n-k<3500&&(!(scr._kd>k)||n-scr._kd<900))return false;
+  const v=LS;if(v&&v.t>k&&n-v.t<5000&&n-dn<6500){LS=null;if(scratch(v.q,false,true))return true;bb_('เครื่องหมาย ไม่โดนตัวอักษร');return false}
+  const from=Math.max(n-4500,k,scr._kd||0,(v?v.t:0),scr._ins||0),R=tgtItem().size*LH*S.s;
+  for(const it of cur().items){if(it.type!=='text'||!String(it.text||'').trim())continue;const e=elOf(it.id);if(!e||!e.firstChild)continue;const g=document.createRange();g.selectNodeContents(e);const rs=[...g.getClientRects()];
+    const q=HV.filter(h=>h[2]>from&&rs.some(r=>h[0]>r.left-4&&h[0]<r.right+4&&h[1]>r.top-R*.15&&h[1]<r.bottom+R*.15));if(!q.length)continue;
+    const y=q[0][1],o=q.filter(h=>Math.abs(h[1]-y)<R*.6).map(h=>h[0]),a=Math.min(...o)-R*.5,b=Math.max(...o)+R*.5,z=[];for(let i=0;i<5;i++)for(let j=0;j<=4;j++)z.push([i%2?b-(b-a)*j/4:a+(b-a)*j/4,y]);
+    HV=[];if(scratch(z,true,true))return true}
+  return false}
 function scrSel(){if(document.activeElement!==scr||!scr.isConnected)return;const s=getSelection();if(s.rangeCount&&s.anchorNode&&(s.anchorNode===scr||scr.contains(s.anchorNode)))return;
   const r=document.createRange();r.selectNodeContents(scr);r.collapse(false);s.removeAllRanges();s.addRange(r);bb_('คืนเคอร์เซอร์ช่อง')}
 document.addEventListener('selectionchange',()=>{if(document.activeElement===scr&&!scr._comp)setTimeout(scrSel,0)});
@@ -1687,7 +1698,7 @@ let lossT=0,lossN=0,lossA=0;function lossOn(){const n=Date.now();if(!lossA)lossA
 function scrClear(){if(document.activeElement===scr)return;scr._seen='';if(scr.textContent)scr.textContent=''}
 /* The field keeps the focus while the pen is in use. v12.6 and v13 took it away on a timer, but iOS does not tell the page about most strokes of a Scribble session, so it was
    taken away in the middle of writing, and both freeze reports end right after that. Now only a finger (tap outside, scrolling, tools) or the watch below ends a session. */
-scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputType||'';
+scr.addEventListener('beforeinput',e=>{const t=e.inputType||'';if(!t)signScratch();if(!e.cancelable)return;
   if(/^insert(Text|ReplacementText|FromPaste|FromDrop)$/.test(t)){const v=e.data!=null?e.data:e.dataTransfer?e.dataTransfer.getData('text/plain'):'';/* nothing readable: let it land in the field, it is picked up there */if(!v){bb_('ว่าง '+t);return}e.preventDefault();tgtInsert(v)}
   else if(t==='insertParagraph'||t==='insertLineBreak'){e.preventDefault();tgtInsert('\n')}
   else if(t==='deleteContentBackward'){e.preventDefault();if(!killed())tgtDelete()}
@@ -1711,16 +1722,17 @@ scr.addEventListener('pointerup',e=>{if(idle(e))return;clearTimeout(scr._holdT);
   const pg=cur();if(!pg||!pg.loaded)return;const now=Date.now(),r=cLive.getBoundingClientRect(),hit=tapHit({x:(x-r.left)/S.s,y:(y-r.top)/S.s})||inFrame(x,y,0);scr._tapAt=now;
   scr._tapT=setTimeout(()=>{if((scr._ink||0)>now)return;pageTap(x,y)},e.pointerType==='mouse'?0:hit||!tgtItem()?380:700)});
 /* scratch out: a zigzag of the pen over typed letters deletes them (as in GoodNotes). Scribble also reads the zigzag as a letter; that letter is dropped (scr._kill). */
-let SC=null;
+let SC=null,LS=null;/* LS = the last finished pen stroke */
 const turns=(a,h)=>{let n=0,d=0,e=a[0];for(const v of a){if(d>=0&&v>e||d<=0&&v<e){if(!d&&Math.abs(v-a[0])<h)continue;if(!d)d=v>a[0]?1:-1;e=v}else if(d&&Math.abs(v-e)>=h){d=-d;e=v;n++}}return n};
-function scratch(q,hv){if(q.length<6)return false;let miss='';const pg=cur();if(!pg||!pg.loaded)return false;const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=x1-x0,h=y1-y0,my=(y0+y1)/2;
+function scratch(q,hv,force){if(q.length<6)return false;let miss='';const pg=cur();if(!pg||!pg.loaded)return false;const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=x1-x0,h=y1-y0,my=(y0+y1)/2;
   if(w<14)return false;let len=0;for(let i=1;i<q.length;i++)len+=Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]);
   for(const it of [...pg.items].reverse()){if(it.type!=='text'||!String(it.text||'').trim())continue;const e=elOf(it.id),nd=e&&e.firstChild;if(!nd||nd.nodeType!==3||nd.data!==it.text)continue;
     const b=e.getBoundingClientRect(),R=it.size*LH*S.s;if(x1<b.left||x0>b.right||my<b.top-R*.4||my>b.bottom+R*.4||h>R*3.2)continue;
     const nx=turns(xs,Math.max(9,R*.45)),ny=turns(ys,Math.max(5,R*.2)),back=xs[xs.length-1]-xs[0]<-.4*w;
     /* there-and-back-and-there along a word (two turns) counts when it is wide and flat; letters written there are narrower */
     const flat=nx===2&&!hv&&w>R*1.7&&h<R*1.1&&len>2.3*w;
-    if(!(nx>=3&&len>2.6*w||flat||ny>=(back?3:5)&&len>(back?1.1:1.4)*w&&h<=R*2.2)){if(nx>1||ny>1)miss=`nx${nx} ny${ny} w${Math.round(w)} h${Math.round(h)} len${Math.round(len)} R${Math.round(R)}`;continue}
+    /* force: Scribble itself took this stroke for a scratch or a sign; then doubling back over letters is enough */
+    if(!(force&&len>1.5*Math.max(w,h)||nx>=3&&len>2.6*w||flat||ny>=(back?3:5)&&len>(back?1.1:1.4)*w&&h<=R*2.2)){if(nx>1||ny>1||len>1.5*Math.max(w,h))miss=`nx${nx} ny${ny} w${Math.round(w)} h${Math.round(h)} len${Math.round(len)} R${Math.round(R)}`;continue}
     const rg=document.createRange(),t=it.text,G=(segG?[...segG.segment(t)].map(s=>[s.index,s.index+s.segment.length]):[...t].map((c,i)=>[i,i+1])).map(([a,z])=>{rg.setStart(nd,a);rg.setEnd(nd,z);const c=[...rg.getClientRects()].find(c=>c.width)||rg.getBoundingClientRect();return{a,z,l:c.left,r:c.right,m:(c.left+c.right)/2,t:c.top,b:c.bottom}});
     let best=null;for(const g of G){const d=my<g.t?g.t-my:my>g.b?my-g.b:0;if(!best||d<best.d)best={d,t:g.t}}
     const row=G.filter(g=>Math.abs(g.t-best.t)<R*.5),hit=row.filter(g=>g.m>x0-2&&g.m<x1+2&&t.slice(g.a,g.z)!=='\n');if(!hit.length)continue;
@@ -1729,7 +1741,7 @@ function scratch(q,hv){if(q.length<6)return false;let miss='';const pg=cur();if(
     /* most of a word scratched = the whole word */
     try{for(const s of new Intl.Segmenter('th',{granularity:'word'}).segment(t)){const a=s.index,z=a+s.segment.length;if(!s.isWordLike||z<=A||a>=Z)continue;const all=G.filter(g=>g.a>=a&&g.a<z),k=all.filter(g=>hit.includes(g));if(k.length>=all.length*.6){A=Math.min(A,a);Z=Math.max(Z,z)}}}catch(_){}
     snap();let L=t.slice(0,A),Q=t.slice(Z);if(/ $/.test(L)&&/^ /.test(Q))Q=Q.slice(1);it.text=L+Q;e.textContent=it.text;e.classList.toggle('empty',!it.text.trim());if(S.wide===it.id)S.wide=null;S.scId=it.id;
-    if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:L.length};scr._kill=Date.now();scr._kz=scr._kill;dirty(pg);scrSync();if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret();bb_((hv?'scratch ลอย ':'scratch ')+(Z-A));/* the zigzag itself is drawn by iOS and stays until Scribble has read it: stop the session, so it goes with the letters */setTimeout(scrKick,0);return true}
+    if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:L.length};scr._kill=Date.now();scr._kz=scr._kill;dirty(pg);scrSync();if(S.sel&&S.sel.tf&&S.sel.one===it)posSel();drawCaret();bb_((force?'scratch ตามเครื่องหมาย ':hv?'scratch ลอย ':'scratch ')+(Z-A));/* the zigzag itself is drawn by iOS and stays until Scribble has read it: stop the session, so it goes with the letters */setTimeout(scrKick,0);return true}
   if(miss)bb_('ขีดไม่ผ่าน '+miss);return false}
 const killed=()=>scr._kill&&Date.now()-scr._kill<1800&&(scr._down||0)<=scr._kill;
 /* text that arrives after a scratch: '' = it is only the sign Scribble read from the zigzag. It can come late, also after the pen has landed again. */
@@ -1745,7 +1757,7 @@ let HV=[];
 function hovScratch(str){const n=Date.now(),q=HV.filter(p=>n-p[2]<3500);if(str.trim().length!==1||q.length<12||n-(scr._down||0)<1200)return false;const it=tgtItem(),xs=q.map(p=>p[0]);if(Math.max(...xs)-Math.min(...xs)<(it?it.size:cfg.size)*LH*S.s*1.1)return false;HV=[];return scratch(q,true)}
 scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){if(S.mv)setMv(false);scr._down=Date.now();scr._noF=0}SC=e.pointerType==='pen'?{id:e.pointerId,t:Date.now(),q:[[e.clientX,e.clientY]]}:null},true);
 scr.addEventListener('pointermove',e=>{if(!SC||e.pointerId!==SC.id)return;const c=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const p of c.length?c:[e])SC.q.push([p.clientX,p.clientY]);if(scr._kb&&SC.q.length>5&&Math.hypot(e.clientX-SC.q[0][0],e.clientY-SC.q[0][1])>12){scr._kb=0;scrClear()}},true);
-for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;{/* a scratch lifted half-way: join it with the piece just before */const n=Date.now(),v=scr._sq;scr._sq=null;if(scratch(c.q))c.ok=1;else if(v&&c.t-v.t<450&&c.q.length>3&&over2(v.q,c.q)&&scratch(v.q.concat(c.q)))c.ok=1;else scr._sq={q:c.q,t:n}}});
+for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;{/* a scratch lifted half-way: join it with the piece just before */const n=Date.now(),v=scr._sq;scr._sq=null;LS=null;if(scratch(c.q))c.ok=1;else if(v&&c.t-v.t<450&&c.q.length>3&&over2(v.q,c.q)&&scratch(v.q.concat(c.q)))c.ok=1;else{scr._sq={q:c.q,t:n};if(c.q.length>5)LS={q:c.q,t:n}}}});
 /* the pen hovering above the page: noted for the freeze report, and used by the palm cover and the watch below */
 let lastDn=Date.now(),hovN=0,hovAt=0;addEventListener('pointerdown',()=>{lastDn=Date.now();hovN=0},{capture:true,passive:true});
 addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressure)return;const n=Date.now();hovN++;penHov=n;scrSel();HV.push([e.clientX,e.clientY,n]);if(HV.length>600)HV.splice(0,200);if(n-hovAt>3000){hovAt=n;bb_('ปากกาลอย '+Math.round((n-lastDn)/1000)+'s')}
