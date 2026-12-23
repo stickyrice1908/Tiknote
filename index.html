@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.1 · 23 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.2 · 23 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -247,7 +247,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .scr{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;color:transparent;caret-color:transparent;background:transparent;outline:none;pointer-events:none;font-size:20px;overflow:hidden;white-space:pre-wrap;-webkit-user-select:text;user-select:text;-webkit-touch-callout:none}
 #stage.scron .scr{pointer-events:auto}
 #palm{position:absolute;left:0;right:0;bottom:0;display:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#stage.scron:not(.nat):not(.finger) #palm.on{display:block}
-#stuck{position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:70;padding:22px 30px;border-radius:18px;background:#b3261e;color:#fff;font-size:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}#stuck b{display:block;font-size:21px}
+#stuck{position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:70;max-width:520px;padding:22px 30px;border-radius:18px;background:#b3261e;color:#fff;font-size:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}#stuck b{display:block;font-size:21px}
 #stage.scron:not(.nat) .selbox.tf .wh{pointer-events:none}
 #stage.scron:not(.finger),#stage.scron:not(.finger) *{touch-action:none}
 .fcaret{position:absolute;width:2px;background:#2f6fde;border-radius:1px;animation:blink 1s steps(1) infinite;pointer-events:none}
@@ -465,7 +465,7 @@ const LOGW=`const R=[];let last=0,hid=false,tick=Date.now(),hung=0,V='',st=Date.
 const db=new Promise((s,j)=>{const q=indexedDB.open('tiknote-log',1);q.onupgradeneeded=()=>q.result.createObjectStore('r');q.onsuccess=()=>s(q.result);q.onerror=()=>j(q.error)});db.catch(()=>{});
 const put=(k,v)=>db.then(d=>{d.transaction('r','readwrite').objectStore('r').put(v,k)}).catch(()=>{});
 const snap=x=>({v:V,at:Date.now(),start:st,ev:R.slice(-70),...x});
-onmessage=e=>{const m=e.data,n=Date.now();if(m.v)V=m.v;if(m.e)R.push([n,m.e]);if(R.length>140)R.splice(0,70);if('hid' in m)hid=m.hid;if(hung){put('hang',snap({ms:n-hung,back:true}));hung=0}last=n};
+onmessage=e=>{const m=e.data,n=Date.now();if(m.v)V=m.v;if(m.e)R.push([n,m.e]);if(m.frz)put('hang',snap({ms:0}));if(R.length>140)R.splice(0,70);if('hid' in m)hid=m.hid;if(hung){put('hang',snap({ms:n-hung,back:true}));hung=0}last=n};
 setInterval(()=>{const n=Date.now(),gap=n-tick;tick=n;if(gap>3500){last=n;return}if(!last||hid)return;if(!hung&&n-last>5000){hung=last;put('hang',snap({ms:n-last,back:false}))}else if(hung)put('hang',snap({ms:n-hung,back:false}));if(++wr%4===0&&!hung)put('last',snap({ms:0}))},1000)`;
 let LW=null;try{LW=new Worker(URL.createObjectURL(new Blob([LOGW],{type:'text/javascript'})))}catch(e){}
 function bb_(t){if(LW)try{LW.postMessage({e:String(t).slice(0,120)})}catch(e){}}
@@ -918,7 +918,7 @@ stage.addEventListener('touchmove',e=>{if(act&&!tlP)e.preventDefault()},{passive
 /* a lost pointer-up must never leave the page stuck: once nothing touches the glass, let go of everything */
 for(const k of ['touchend','touchcancel'])addEventListener(k,e=>{if(e.touches.length)return;setTimeout(()=>{if(act&&act.touch&&performance.now()-(act.lt||act.t0)>250){bb_('act ค้าง');finishAct()}if(S.pinch){S.pinch=null;pagesEl.style.transform=''}},300)},{passive:true,capture:true});
 addEventListener('pointerdown',e=>{if(act&&act.id!==e.pointerId&&performance.now()-(act.lt||act.t0)>1500){bb_('act ค้าง');finishAct()}},true);
-function lp(e){const r=cLive.getBoundingClientRect();return{x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s,p:e.pointerType==='pen'?Math.round(clamp(e.pressure||.5,.05,1)*100):50}}
+function lp(e){const r=cLive.getBoundingClientRect();return{x:(e.clientX-r.left)/S.s,y:(e.clientY-r.top)/S.s,p:e.pointerType==='pen'?Math.round(clamp(e.pressure||(e.type==='pointerdown'?.05:0),0,1)*100):50}}
 cLive.addEventListener('pointerdown',e=>{
   /* a stroke whose pointer-up never arrived must not block the pen forever */
   if(act&&(e.pointerType==='pen'||e.pointerId===act.id||performance.now()-(act.lt||act.t0)>1500))finishAct();
@@ -928,7 +928,7 @@ cLive.addEventListener('pointerdown',e=>{
   if(document.activeElement&&lay.contains(document.activeElement))document.activeElement.blur();
   const pt=lp(e);act={id:e.pointerId,t0:performance.now(),pt0:pt,tool:e.pointerType==='touch'&&cfg.pencil?'lasso':S.tool,pen:e.pointerType==='pen',touch:e.pointerType==='touch'};try{begin(act,pt)}catch(err){console.error(err);act=null}
 });
-cLive.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id)return;act.lt=performance.now();act.ce={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType,pressure:e.pressure};const a=act,evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of evs.length?evs:[e])move(a,lp(ev));if(a.need){a.need=0;liveClear();liveT();drawStroke(lx,a.st)}});
+cLive.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id)return;act.lt=performance.now();act.ce={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType,pressure:e.pressure};const a=act,evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of evs.length?evs:[e]){const q=lp(ev);/* no pressure = the tip is already off the glass */if(a.pen&&a.st&&!q.p)continue;move(a,q)}if(a.need){a.need=0;liveClear();liveT();drawStroke(lx,a.st)}});
 const up=e=>{if(!act||e.pointerId!==act.id)return;const a=act;act=null;try{end(a,lp(e))}catch(err){console.error(err);liveClear()}};
 function finishAct(){const a=act;act=null;if(!a)return;try{end(a,a.pt0)}catch(err){console.error(err)}try{liveClear()}catch(_){}}
 cLive.addEventListener('pointerup',up);cLive.addEventListener('pointercancel',up);cLive.addEventListener('lostpointercapture',up);
@@ -968,10 +968,10 @@ function move(a,pt){
     else if(s.img){const r=imgRect(a,pt);a.nr=r;a.moved=true;const e=elOf(s.img.id);if(e)Object.assign(e.style,{left:r[0]+'px',top:r[1]+'px',width:r[2]+'px',height:r[3]+'px'});
       frameGeo([r[0]-8,r[1]-8,r[0]+r[2]+8,r[1]+r[3]+8])}
     return}
-  if(a.st){const p=a.st.p;
+  if(a.st){const p=a.st.p;a.raw=pt;const rp=pt.p;if(!a.rp)a.rp=[p[2]];
     /* steady the pen: a light running average of position and pressure keeps lines from wobbling */
     if(a.st.k==='p'){const m=a.sm||(a.sm={x:p[0],y:p[1],p:p[2]});m.x+=(pt.x-m.x)*.45;m.y+=(pt.y-m.y)*.45;m.p+=(pt.p-m.p)*.3;pt={x:m.x,y:m.y,p:Math.round(m.p)}}
-    const dx=pt.x-p[p.length-3],dy=pt.y-p[p.length-2];if(dx*dx+dy*dy<.5)return;p.push(pt.x,pt.y,pt.p);a.need=1;return}
+    const dx=pt.x-p[p.length-3],dy=pt.y-p[p.length-2];if(dx*dx+dy*dy<.5)return;p.push(pt.x,pt.y,pt.p);a.rp.push(rp);a.need=1;return}
   if(a.tool==='eraser')return eraseAt(a,pt);
   if(a.mode==='shp'){a.p1=pt;liveClear();liveT();for(const s of shapeStrokes(shapePts(cfg.shape,a.p0,pt),S.penC,PW[S.penW],cfg.fill))drawStroke(lx,s);return}
   if(a.mode==='lasso'){if(a.rect)a.poly=[a.p0,{x:pt.x,y:a.p0.y},pt,{x:a.p0.x,y:pt.y},a.p0];else a.poly.push(pt);liveClear();liveT();lx.setLineDash([6/S.s,5/S.s]);lx.lineWidth=1.5/S.s;lx.strokeStyle='#2f6fde';lx.beginPath();a.poly.forEach((q,i)=>i?lx.lineTo(q.x,q.y):lx.moveTo(q.x,q.y));lx.stroke();lx.setLineDash([])}
@@ -984,7 +984,8 @@ function end(a,pt){
     else if(a.nr&&s.img){snap();const it=s.img;it.w=Math.max(20,Math.round(a.nr[2]));it.h=Math.max(20,Math.round(a.nr[3]));it.x=Math.round(clamp(a.nr[0],30-it.w,W-30));it.y=Math.round(clamp(a.nr[1],30-it.h,pg.h-30));renderItems();s.box=selBox();renderSel();dirty(pg)}
     return}
   if(a.st){const st=a.st;
-    if(st.k==='p'&&a.sm&&pt!==a.pt0&&st.p.length>=6){const p=st.p,dx=pt.x-p[p.length-3],dy=pt.y-p[p.length-2];if(dx*dx+dy*dy>.25)p.push(pt.x,pt.y,p[p.length-1])}
+    /* finish at the last point really written, not where the pen was when it had left the glass */if(st.k==='p'&&a.sm&&pt!==a.pt0&&st.p.length>=6){if(a.pen&&a.raw)pt=a.raw;const p=st.p,dx=pt.x-p[p.length-3],dy=pt.y-p[p.length-2];if(dx*dx+dy*dy>.25)p.push(pt.x,pt.y,p[p.length-1])}
+    if(a.pen&&st.k==='p')trimEnds(st,a.rp);
     st.b=bb(st.p);liveClear();
     const tap=st.b[2]-st.b[0]<5&&st.b[3]-st.b[1]<5&&performance.now()-a.t0<350;
     if(tap&&!a.pen){const hi=tapHit(pt);if(hi&&hi.type==='img'){setSel(new Set(),new Set([hi]));return}}
@@ -997,6 +998,12 @@ function end(a,pt){
   if(t==='lasso'){if(a.mode==='lasso'){liveClear();selectPoly(a.poly);if(S.sel&&a.poly.length>3){const q=a.rect?a.poly[2]:a.poly[a.poly.length-1];S.sel.at={x:q.x,y:q.y};placeBar()}}return}
   if(t==='text'||t==='check'){if(Math.hypot(pt.x-a.pt0.x,pt.y-a.pt0.y)>10)return;const it=tapHit(pt);if(it&&it.type==='img'&&!a.pen)return setSel(new Set(),new Set([it]));if(it&&it.type==='tik')return openPop(it);if(it&&(it.type==='text'||it.type==='check'))return;createAt(t,pt)}
 }
+/* The tip often brushes the paper very lightly while it lands or leaves for the next letter; that drew small hooks nobody wrote. Cut such a piece at either end:
+   only while the pressure is far below that of the stroke, and only a short piece of a clearly longer stroke. */
+function trimEnds(st,rp){const p=st.p,n=p.length/3;if(n<8||!rp)return;/* the pressure as measured, not the smoothed one */const pr=rp.slice(0,n);while(pr.length<n)pr.push(pr[pr.length-1]);let L=0;for(let i=0;i<n;i++){if(i)L+=Math.hypot(p[3*i]-p[3*i-3],p[3*i+1]-p[3*i-2])}
+  const md=pr.slice().sort((a,b)=>a-b)[n>>1],lim=Math.min(16,md*.38),mx=Math.min(22,L*.22);
+  const cut=d=>{let k=0,l=0;for(let i=d>0?0:n-1;k<n-4;i+=d,k++){if(pr[i]>=lim)break;l+=Math.hypot(p[3*(i+d)]-p[3*i],p[3*(i+d)+1]-p[3*i+1]);if(l>mx)break}return k};
+  const a=cut(1),b=cut(-1);bb_(`เส้น n${n} แรง${md} หัว${pr.slice(0,4)} ท้าย${pr.slice(-5)} ตัด${a}/${b}`);if(a||b)st.p=p.slice(3*a,3*(n-b))}
 function segD2(px,py,ax,ay,bx_,by){const dx=bx_-ax,dy=by-ay,l=dx*dx+dy*dy;let u=l?((px-ax)*dx+(py-ay)*dy)/l:0;u=clamp(u,0,1);const x=ax+u*dx-px,y=ay+u*dy-py;return x*x+y*y}
 /* one eraser pass removes one layer only: highlighter first, then handwriting/drawing, then typed text */
 function eraseAt(a,pt){
@@ -1675,23 +1682,28 @@ for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=
 let lastDn=Date.now(),hovN=0,hovAt=0;addEventListener('pointerdown',()=>{lastDn=Date.now();hovN=0},{capture:true,passive:true});
 addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressure)return;const n=Date.now();hovN++;HV.push([e.clientX,e.clientY,n]);if(HV.length>600)HV.splice(0,200);if(n-hovAt>3000){hovAt=n;bb_('ปากกาลอย '+Math.round((n-lastDn)/1000)+'s')}
   /* a pen near the glass means Scribble, not the keyboard, even if the field was opened by a finger tap */if(scr._kb&&hovN>3)scr._kb=0;palmAt(e.clientY);watch(e,n)},{capture:true,passive:true});
-/* The hand rests lower on the page than the tip. Whatever lies well below the hovering tip is covered by a plain layer, so the palm no longer touches the text field.
-   The layer follows the pen before it lands; without hover (older iPads) it is never switched on. */
-const palm=$('#palm');let palmY=-1e9;
-function palmAt(y){if(Math.abs(y-palmY)<6&&palm.classList.contains('on'))return;palmY=y;const r=wrap.getBoundingClientRect(),top=y-r.top+80;palm.classList.toggle('on',top<r.height);palm.style.top=Math.max(0,top)+'px'}
-stage.addEventListener('scroll',()=>{palm.classList.remove('on')},{passive:true});
+/* All four freeze reports (v12.5 - v13.1) end the same way: the palm touches the text field just when Scribble starts, iOS cancels it, and no touch arrives any more.
+   So the field is covered by a plain layer wherever the pen is not: everything 45 px below the hovering tip, and the whole page while no pen is near. The layer follows the pen
+   before it lands; without hover (older iPads) it is never switched on. Finger taps work through it (they are handled by the stage). */
+const palm=$('#palm');let palmY=-1e9,palmT=0;
+const palmAll=()=>{palmY=-1e9;palm.style.top='0';palm.classList.add('on')};
+function palmAt(y){clearTimeout(palmT);palmT=setTimeout(palmAll,3000);if(Math.abs(y-palmY)<4&&palm.classList.contains('on'))return;palmY=y;const r=wrap.getBoundingClientRect(),top=y-r.top+45;palm.classList.toggle('on',top<r.height);palm.style.top=Math.max(0,top)+'px'}
 /* a pen stroke never belongs to the cover: step aside at once */
-palm.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')palm.classList.remove('on')});
-/* Watch for the freeze: the pen keeps moving above the glass, but no touch and no text has arrived for a while. 7 s: build the writing field anew (ends whatever iOS still ties to it).
-   11 s: show a button that works by hovering alone, because touches do not arrive. */
+palm.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;bb_('ปากกาโดนแผ่นกัน');palmY=-1e9;palm.classList.remove('on')});
+/* Watch for the freeze: the pen is around (it shows only as a few hover moves when it lifts between strokes), but no touch and no text has arrived for a while.
+   7 s: build the writing field anew. 10 s: show a button that works by hovering alone; 12 s later, if the pen is still trying, save and reopen the page without being asked. */
 let wFix=0,stuck=null,stuckT=0;const lastIn=()=>Math.max(lastDn,scr._ins||0,scr._key||0);
 function freshScr(){bb_('สร้างช่องใหม่');scr._kb=0;const nx=scr.nextSibling;scr.contentEditable='false';scr.blur();scr.remove();setTimeout(()=>{wrap.insertBefore(scr,nx);ce(scr);scrClear();scrSync()},120)}
-function unStuck(){if(stuck){stuck.remove();stuck=null}stuckT=0}
-async function reopen(){bb_('เปิดใหม่เอง');unStuck();try{if(scr.textContent)scrFlush();if(S.nb)cfg.lastPi[S.nb.id]=S.pi;saveCfg();flushTik();await Promise.race([flushSave(),new Promise(r=>setTimeout(r,4000))])}catch(_){}location.reload()}
-let hv0=0,hv1=0;function watch(e,n){/* only the time the pen has really been hovering counts, not a pause without the pen */if(n-hv1>4000){hv0=n;hovN=0}hv1=n;const q=n-Math.max(lastIn(),hv0);if(q<7000){wFix=0;unStuck();return}if(!stage.classList.contains('scron')&&!stuck)return;
-  if(hovN>30&&!wFix){wFix=1;if(!scr._kb&&(!SC||n-SC.t>6000)&&scr.isConnected)freshScr()}
-  if(q>11000&&hovN>60&&!stuck){bb_('แสดงปุ่มค้าง');stuck=el('button');stuck.id='stuck';stuck.innerHTML='<b>แตะแล้วไม่ตอบสนอง?</b>จ่อปลายปากกาเหนือปุ่มนี้ 1.5 วินาที เพื่อเปิดหน้านี้ใหม่ (โน้ตถูกบันทึกก่อน)';stuck.onclick=reopen;document.body.append(stuck)}
-  if(stuck){const r=stuck.getBoundingClientRect(),on=e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom;if(!on){clearTimeout(stuckT);stuckT=0}else if(!stuckT)stuckT=setTimeout(()=>{if(stuck)reopen()},1500)}}
+function unStuck(){clearTimeout(stuckT);if(stuck){stuck.remove();stuck=null}stuckT=0}
+async function reopen(){bb_('เปิดใหม่เอง');if(LW)LW.postMessage({frz:1});unStuck();try{if(scr.textContent)scrFlush();if(S.nb)cfg.lastPi[S.nb.id]=S.pi;saveCfg();flushTik();await Promise.race([flushSave(),new Promise(r=>setTimeout(r,4000))])}catch(_){}location.reload()}
+let hv0=0,hv1=0,hvB=0,hvS=0,stN=0;function watch(e,n){const L=lastIn();if(n-hv1>15000||L>hv0){hv0=Math.max(L,n-hv1>15000?n:0);hvB=0}hv1=n;const c=Math.floor(n/1000);if(c!==hvS){hvS=c;hvB++}const q=n-hv0;
+  if(q<7000){wFix=0;unStuck();return}if(!stage.classList.contains('scron')&&!stuck)return;
+  if(hvB>=3&&!wFix){wFix=1;if(!scr._kb&&(!SC||n-SC.t>6000)&&scr.isConnected)freshScr()}
+  if(q>10000&&hvB>=4&&!stuck){bb_('แสดงปุ่มค้าง');if(LW)LW.postMessage({frz:1});stuck=el('button');stuck.id='stuck';stuck.innerHTML='<b>แตะแล้วไม่ตอบสนอง?</b>จ่อปลายปากกาเหนือปุ่มนี้ หรือรอ <i>12</i> วินาที แอปจะบันทึกและเปิดหน้านี้ใหม่ · แตะที่อื่นเพื่อยกเลิก';stuck.onclick=reopen;document.body.append(stuck);
+    const at=n;stN=0;let left=12;const iv=setInterval(()=>{if(!stuck)return clearInterval(iv);if(lastIn()>at){clearInterval(iv);unStuck();return}if(document.hidden)return;left--;const t=stuck.querySelector('i');if(t)t.textContent=Math.max(0,left);
+      if(left<=0){clearInterval(iv);if(stN)reopen();else unStuck()}},1000)}
+  else if(stuck)stN++;
+  if(stuck){const r=stuck.getBoundingClientRect(),on=e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom;if(!on){clearTimeout(stuckT);stuckT=0}else if(!stuckT)stuckT=setTimeout(()=>{if(stuck)reopen()},900)}}
 addEventListener('pointerdown',e=>{if(stuck&&!stuck.contains(e.target))unStuck()},{capture:true,passive:true});
 /* a single pen tap while the cursor is already there: the app moves its own cursor, so iOS need not react (it showed "วาง / ป้อนอัตโนมัติ" over the bar). Dots that belong to writing are left alone. */
 let PT=null;
