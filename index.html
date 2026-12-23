@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.4 · 23 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.5 · 23 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -1753,25 +1753,29 @@ addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressu
 /* All four freeze reports (v12.5 - v13.1) end the same way: the palm touches the text field just when Scribble starts, iOS cancels it, and no touch arrives any more.
    So the field is covered by a plain layer wherever the pen is not: everything 45 px below the hovering tip, and the whole page while no pen is near. The layer follows the pen
    before it lands; without hover (older iPads) it is never switched on. Finger taps work through it (they are handled by the stage). */
-const palm=$('#palm');let palmY=-1e9,palmT=0;
+/* fifth report (v13.4): the cover was not on yet, because no pen had hovered since the app was opened. On an iPad it is now on from the start. */
+const PALM0=navigator.maxTouchPoints>1&&/Macintosh|iPad/.test(navigator.userAgent);
+const palm=$('#palm');let palmY=-1e9,palmT=0;if(PALM0)palm.classList.add('on');
 const palmAll=()=>{palmY=-1e9;palm.style.top='0';palm.classList.add('on')};
 function palmAt(y){clearTimeout(palmT);/* long strokes give no hover for seconds: keep the place open that long; and do not move the layer for every small step */palmT=setTimeout(palmAll,6000);if(palm.classList.contains('on')&&y<palmY+12&&y>palmY-60)return;palmY=y;const r=wrap.getBoundingClientRect(),top=y-r.top+45;palm.classList.toggle('on',top<r.height);palm.style.top=Math.max(0,top)+'px'}
 /* iOS opens its own "วาง | ป้อนอัตโนมัติ" menu for a finger on the focused field. It asks what lies under the finger only after the touch has begun: by then it is the cover. */
 let palmF=0;stage.addEventListener('touchstart',e=>{const t=e.touches[0];if(!viaScr()||e.touches.length!==1||t.touchType==='stylus'||penBusy()||e.target!==scr)return;palmAll();palmF=1},{passive:true});
-for(const k of ['touchend','touchcancel'])stage.addEventListener(k,()=>{if(palmF&&!penHov)setTimeout(()=>{palm.classList.remove('on')},500);palmF=0},{passive:true});
+for(const k of ['touchend','touchcancel'])stage.addEventListener(k,()=>{if(palmF&&!penHov&&!PALM0)setTimeout(()=>{palm.classList.remove('on')},500);palmF=0},{passive:true});
 /* a pen stroke never belongs to the cover: step aside at once */
 palm.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;bb_('ปากกาโดนแผ่นกัน');palmY=-1e9;palm.classList.remove('on')});
 /* Watch for the freeze: the pen is around (it shows only as a few hover moves when it lifts between strokes), but no touch and no text has arrived for a while.
    A long line written without a pause looks the same (iOS reports neither strokes nor text), and rebuilding the field then would throw the writing away, so the times are generous.
    15 s: build the writing field anew. 19 s: show a button that works by hovering alone; 12 s later, if the pen is still trying, save and reopen the page without being asked. */
+/* a finger/palm touch that iOS cancelled and nothing after it, while the pen hovers: that is how every reported freeze began, so the button comes sooner then */
+let palmX=0;addEventListener('pointercancel',e=>{if(e.pointerType==='touch')palmX=Date.now()},{capture:true,passive:true});
 let wFix=0,stuck=null,stuckT=0;const lastIn=()=>Math.max(lastDn,scr._ins||0,scr._key||0);
 function freshScr(){bb_('สร้างช่องใหม่');scr._kb=0;const nx=scr.nextSibling;scr.contentEditable='false';scr.blur();scr.remove();setTimeout(()=>{wrap.insertBefore(scr,nx);ce(scr);scrClear();scrSync()},120)}
 function unStuck(){clearTimeout(stuckT);if(stuck){stuck.remove();stuck=null}stuckT=0}
 async function reopen(){bb_('เปิดใหม่เอง');if(LW)LW.postMessage({frz:1});unStuck();try{if(scr.textContent)scrFlush();if(S.nb)cfg.lastPi[S.nb.id]=S.pi;saveCfg();flushTik();await Promise.race([flushSave(),new Promise(r=>setTimeout(r,4000))])}catch(_){}location.reload()}
-let hv0=0,hv1=0,hvB=0,hvS=0,stN=0;function watch(e,n){const L=lastIn();if(n-hv1>15000||L>hv0){hv0=Math.max(L,n-hv1>15000?n:0);hvB=0}hv1=n;const c=Math.floor(n/1000);if(c!==hvS){hvS=c;hvB++}const q=n-hv0;
-  if(q<15000){wFix=0;unStuck();return}if(!stage.classList.contains('scron')&&!stuck)return;
-  if(hvB>=3&&!wFix){wFix=1;if(!scr._kb&&(!SC||n-SC.t>6000)&&scr.isConnected)freshScr()}
-  if(q>19000&&hvB>=5&&!stuck){bb_('แสดงปุ่มค้าง');if(LW)LW.postMessage({frz:1});stuck=el('button');stuck.id='stuck';stuck.innerHTML='<b>แตะแล้วไม่ตอบสนอง?</b>จ่อปลายปากกาเหนือปุ่มนี้ หรือรอ <i>12</i> วินาที แอปจะบันทึกและเปิดหน้านี้ใหม่ · แตะที่อื่นเพื่อยกเลิก';stuck.onclick=reopen;document.body.append(stuck);
+let hv0=0,hv1=0,hvB=0,hvS=0,stN=0;function watch(e,n){const L=lastIn();if(n-hv1>15000||L>hv0){hv0=Math.max(L,n-hv1>15000?n:0);hvB=0}hv1=n;const c=Math.floor(n/1000);if(c!==hvS){hvS=c;hvB++}const q=n-hv0,fz=palmX>=lastIn()&&palmX-lastIn()<4000;
+  if(q<(fz?8000:15000)){wFix=0;unStuck();return}if(!stage.classList.contains('scron')&&!stuck)return;
+  if(hvB>=3&&!wFix&&!fz){wFix=1;if(!scr._kb&&(!SC||n-SC.t>6000)&&scr.isConnected)freshScr()}
+  if((fz?hvB>=3:q>19000&&hvB>=5)&&!stuck){bb_('แสดงปุ่มค้าง');if(LW)LW.postMessage({frz:1});stuck=el('button');stuck.id='stuck';stuck.innerHTML='<b>แตะแล้วไม่ตอบสนอง?</b>จ่อปลายปากกาเหนือปุ่มนี้ หรือรอ <i>12</i> วินาที แอปจะบันทึกและเปิดหน้านี้ใหม่ · แตะที่อื่นเพื่อยกเลิก';stuck.onclick=reopen;document.body.append(stuck);
     const at=n;stN=0;let left=12;const iv=setInterval(()=>{if(!stuck)return clearInterval(iv);if(lastIn()>at){clearInterval(iv);unStuck();return}if(document.hidden)return;left--;const t=stuck.querySelector('i');if(t)t.textContent=Math.max(0,left);
       if(left<=0){clearInterval(iv);if(stN)reopen();else unStuck()}},1000)}
   else if(stuck)stN++;
