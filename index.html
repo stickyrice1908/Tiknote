@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.2 · 23 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.3 · 23 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -246,6 +246,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .wh i{display:block;width:9px;height:26px;border-radius:5px;background:#2f6fde;box-shadow:0 0 0 2px #fff}
 .scr{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;color:transparent;caret-color:transparent;background:transparent;outline:none;pointer-events:none;font-size:20px;overflow:hidden;white-space:pre-wrap;-webkit-user-select:text;user-select:text;-webkit-touch-callout:none}
 #stage.scron .scr{pointer-events:auto}
+.scr::selection,.scr *::selection{background:transparent}
+#stage.scron:not(.nat) .selbox.tf:not(.mv) .wh{display:none}
+#loupe{position:fixed;z-index:65;width:150px;height:62px;border-radius:31px;overflow:hidden;pointer-events:none;background:#fff;border:1px solid rgba(0,0,0,.14);box-shadow:0 8px 24px rgba(0,0,0,.28)}#loupe .it{left:0!important;top:0!important;transform-origin:0 0;max-width:none}#loupe i{position:absolute;left:50%;top:9px;bottom:9px;width:2.5px;margin-left:-1px;border-radius:2px;background:#2f6fde}
 #palm{position:absolute;left:0;right:0;bottom:0;display:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#stage.scron:not(.nat):not(.finger) #palm.on{display:block}
 #stuck{position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:70;max-width:520px;padding:22px 30px;border-radius:18px;background:#b3261e;color:#fff;font-size:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}#stuck b{display:block;font-size:21px}
 #stage.scron:not(.nat) .selbox.tf .wh{pointer-events:none}
@@ -881,6 +884,9 @@ function renderItems(){
 }
 /* Pen and finger never put iOS's own cursor/selection inside a text on the page (that is what jammed Scribble, moved the cursor instead of the box and
    sent writing to a neighbouring row). They use the catcher (#scr) and the app's own cursor. Only a mouse (PC) edits the text element directly. */
+/* A text frame has two modes, as in GoodNotes. Cursor mode (S.mv false): no handles, a finger on the frame moves the cursor along the letters, with a magnifier; nothing moves.
+   Move mode (S.mv true): blue handles, a finger moves or widens the box. Tap text = move mode, tap it again = cursor mode, tap empty paper = back one step. The pen = cursor mode. */
+S.mv=false;function setMv(v){S.mv=!!v;const b=slay.querySelector('.selbox.tf');if(b)b.classList.toggle('mv',S.mv);drawCaret()}
 S.nat=!navigator.maxTouchPoints;stage.classList.toggle('nat',S.nat);
 const viaScr=()=>!S.nat&&(S.tool==='text'||(S.tool==='tik'&&cfg.engine==='scribble'));
 function setNat(v){if(S.nat===v)return;S.nat=v;stage.classList.toggle('nat',v);if(cur()&&cur().loaded){syncEditable();if(S.sel)renderSel()}}
@@ -1086,7 +1092,7 @@ function selBox(){const s=S.sel,b=[1e9,1e9,-1e9,-1e9];for(const x of s.st)ext(b,
 function clearSel(){if(S.sel){const s=S.sel;S.sel=null;if(s.dx||s.dy){drawInk();renderItems()}}for(const e of lay.querySelectorAll('.it.fr'))e.classList.remove('fr');const b=slay.querySelector('.selbox');if(b)b.remove();if(typeof scrSync==='function')scrSync()}
 function renderSel(){
   const o=slay.querySelector('.selbox');if(o)o.remove();const s=S.sel;if(!s)return;const b=s.box;
-  const d=el('div','selbox'+(s.tf?' tf':'')+(s.img?' img':''));
+  const d=el('div','selbox'+(s.tf?' tf'+(S.mv?' mv':''):'')+(s.img?' img':''));
   const bar=el('div','selbar');bar.style.transform=`scale(${1/S.s})`;bar.append(selPill(s));
   if(s.img){const irc=el('div','irc'),ir=el('div','ir');for(const [l,t] of [[0,0],[50,0],[100,0],[0,50],[100,50],[0,100],[50,100],[100,100]]){const h=el('i','hd'+(l===50?' hx':t===50?' hy':''));h.style.left=l+'%';h.style.top=t+'%';h.style.transform=`scale(${1/S.s})`;ir.append(h)}
     const ro=el('button','rot');ro.innerHTML=ic('rot');ro.setAttribute('aria-label','หมุนรูป 90 องศา');ro.style.transform=`scale(${1/S.s})`;const im=s.img;
@@ -1145,12 +1151,22 @@ function widthDrag(it,side,X){const pre=preState(),de=elOf(it.id),pg=cur(),x0=it
     if(de&&de.offsetHeight>it.size*LH*1.6){const H=de.offsetHeight,w1=it.w;let w=fitW(it),k=0;do{it.w=Math.min(w1,w);applyW(de,it);w+=2}while(de.offsetHeight!==H&&it.w<w1&&++k<40);if(de.offsetHeight!==H){it.w=w1;applyW(de,it)}S.wide=null}
     S.undo.push(pre);S.redo.length=0;uiUndo();dirty(pg);posSel();drawCaret();return true}}}
 /* which blue handle is under the finger (the handles let the pen through, so a stroke at the end of the text still writes or scratches out) */
-function whAt(cx,cy){const s=S.sel;if(!s||!s.tf||!s.vis)return'';const L=cLive.getBoundingClientRect(),v=s.vis,x=cx-L.left,y=cy-L.top,a=v[0]*S.s,b=v[2]*S.s;if(y<v[1]*S.s-4||y>v[3]*S.s+4)return'';const m=Math.min(10,(b-a)/3);return x>b-m&&x<b+22?'r':x>a-22&&x<a+m?'l':''}
-/* finger on the framed text box = move the box (never the cursor, never the page) */
+function whAt(cx,cy){const s=S.sel;if(!S.mv||!s||!s.tf||!s.vis)return'';const L=cLive.getBoundingClientRect(),v=s.vis,x=cx-L.left,y=cy-L.top,a=v[0]*S.s,b=v[2]*S.s;if(y<v[1]*S.s-4||y>v[3]*S.s+4)return'';const m=Math.min(10,(b-a)/3);return x>b-m&&x<b+22?'r':x>a-22&&x<a+m?'l':''}
+/* cursor mode: hold a moment (or just drag) = the cursor follows the finger along the rows; a magnifier shows the letters the finger hides */
+let loupe=null;
+function loupeAt(it){const e=elOf(it.id),c=lay.querySelector('.fcaret');if(!e||!c)return loupeOff();const r=e.getBoundingClientRect(),q=c.getBoundingClientRect(),k=S.s*1.45;
+  if(!loupe){loupe=el('div');loupe.id='loupe';document.body.append(loupe)}
+  const d=e.cloneNode(true);d.removeAttribute('data-id');d.contentEditable='false';d.classList.remove('fr');d.style.width=e.offsetWidth+'px';d.style.transform=`translate(${75-(q.left+q.width/2-r.left)/S.s*k}px,${31-(q.top+q.height/2-r.top)/S.s*k}px) scale(${k})`;loupe.replaceChildren(d,el('i'));
+  loupe.style.left=clamp(q.left-75,6,innerWidth-156)+'px';loupe.style.top=Math.max(6,q.top-78)+'px'}
+function loupeOff(){if(loupe){loupe.remove();loupe=null}}
+function cursorDrag(it,x0,y0){let on=false,x=x0,y=y0;const put=()=>{S.tgt={id:it.id,pos:textPos(it,x,y),lt:0};drawCaret();loupeAt(it)},go=()=>{if(on||GD!==me)return;on=true;clearTimeout(t);ft=null;S.swipe=null;bb_('ลากเคอร์เซอร์');put()},t=setTimeout(go,220);
+  const me={it,move(a,b){x=a;y=b;if(!on){if(Math.hypot(a-x0,b-y0)<5)return;go()}else put()},
+    end(cancel){clearTimeout(t);loupeOff();if(!on)return false;if(!cancel&&document.activeElement!==scr){scr._noF=0;scr.focus({preventScroll:true});scr._kb=1}drawCaret();return true}};return me}
+/* move mode: finger on the framed text box = move the box (never the cursor, never the page) */
 let GD=null;const penBusy=()=>Date.now()-(scr._ink||0)<900;
 function inFrame(cx,cy,pad){const s=S.sel;if(!s||!s.tf||!s.vis)return false;const L=cLive.getBoundingClientRect(),k=pad/S.s,x=(cx-L.left)/S.s,y=(cy-L.top)/S.s,v=s.vis;return x>v[0]-k&&x<v[2]+k&&y>v[1]-k&&y<v[3]+k}
 stage.addEventListener('touchstart',e=>{if(GD){GD.end(true);GD=null}const t=e.touches[0];if(e.touches.length!==1||!viaScr()||t.touchType==='stylus'||(e.target.closest&&e.target.closest('.selbar,.wh,.it .tx,.it .cb')))return;
-  const wh=whAt(t.clientX,t.clientY);if(!wh&&!inFrame(t.clientX,t.clientY,18))return;if(e.cancelable&&!tlP)e.preventDefault();if(!penBusy())GD=wh?widthDrag(S.sel.one,wh,t.clientX):boxDrag(S.sel.one,t.clientX,t.clientY)},{passive:false});
+  const wh=whAt(t.clientX,t.clientY);if(!wh&&!inFrame(t.clientX,t.clientY,18))return;if(e.cancelable&&!tlP)e.preventDefault();if(!penBusy())GD=wh?widthDrag(S.sel.one,wh,t.clientX):S.mv?boxDrag(S.sel.one,t.clientX,t.clientY):cursorDrag(S.sel.one,t.clientX,t.clientY)},{passive:false});
 stage.addEventListener('touchmove',e=>{if(!GD)return;if(e.cancelable&&!tlP)e.preventDefault();const t=e.touches[0];GD.move(t.clientX,t.clientY);if(S.tfDrag){ft=null;S.swipe=null}},{passive:false});
 stage.addEventListener('touchend',e=>{if(!GD)return;const g=GD;GD=null;if(g.end()){ft=null;S.swipe=null;if(e.cancelable)e.preventDefault()}},{passive:false});
 stage.addEventListener('touchcancel',()=>{if(GD){GD.end(true);GD=null}});
@@ -1415,7 +1431,9 @@ function fingerTap(cx,cy){
     if((!it||it.type==='img')&&inFrame(cx,cy,14)){openText(S.sel.one,cx,cy);scr._kb=1;return true}
     if(it&&it.type==='img'&&!inFrame(cx,cy,14)){scr._noF=Date.now();if(ae&&ae!==document.body)ae.blur();S.tgt=null;cleanEmpty(pg);setSel(new Set(),new Set([it]));return true}
     /* a frame is open: this tap only closes it. Focus alone (iOS sometimes gives it back to the field after a tap) is not a reason to swallow a tap. */
-    if(!it&&(tgtItem()||(ae&&lay.contains(ae)))){if(Date.now()-(scr._ink||0)<1500)return true;scr._noF=Date.now();if(ae&&ae!==document.body)ae.blur();S.tgt=null;cleanEmpty(pg);scrSync();bb_('tap out');return true}
+    if(!it&&(tgtItem()||(ae&&lay.contains(ae)))){if(Date.now()-(scr._ink||0)<1500)return true;scr._noF=Date.now();if(ae&&ae!==document.body)ae.blur();
+      /* cursor mode: the first tap on empty paper turns it into the movable frame, the next one closes it */
+      {const g=tgtItem();if(g&&!S.mv&&String(g.text||'').trim()){setMv(true);scrSync();bb_('กรอบย้ายได้');return true}}S.tgt=null;cleanEmpty(pg);scrSync();bb_('tap out');return true}
     if(!it){scrAt(cx,cy);if(S.tool==='text')newBox(pt);else createLine(pt);scr._noF=0;scr.focus({preventScroll:true});scr._kb=1;return true}}
   const ae=document.activeElement;if(ae&&(lay.contains(ae)||ae===scr)){ae.blur();return true}
   if(S.sel){clearSel();return true}
@@ -1553,7 +1571,7 @@ function lineTop(pg,y){const lh=cfg.size*LH,base=pg.tpl==='lined'?130:pg.tpl==='
 function cleanEmpty(pg){const ae=document.activeElement,fid=ae&&lay.contains(ae)?(ae.closest('.it')||{}).dataset?.id:null;const gone=pg.items.filter(it=>it.type==='text'&&!String(it.text||'').trim()&&it.id!==fid);if(!gone.length)return;pg.items=pg.items.filter(it=>!gone.includes(it));if(pg===cur())for(const it of gone){const e=elOf(it.id);if(e)e.remove()}}
 function createLine(pt){
   const pg=cur();cleanEmpty(pg);const lm=pg.tpl==='lined'?122:pg.tpl==='cornell'?302:30;
-  const it=newLine(Math.round(clamp(pt.x,lm,W-160)),lineTop(pg,pt.y),S.lang,S.txtC);pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0};scrSync();
+  const it=newLine(Math.round(clamp(pt.x,lm,W-160)),lineTop(pg,pt.y),S.lang,S.txtC);pg.items.push(it);lay.append(itemEl(it));S.mv=false;S.tgt={id:it.id,pos:0};scrSync();
   return it;
 }
 function ensureNext(it){
@@ -1574,7 +1592,7 @@ function caretDrag(d){d.addEventListener('pointerdown',e=>{d._cd=e.pointerType==
   d.addEventListener('pointermove',e=>{const c=d._cd;if(!c)return;if(!c.on&&Math.hypot(e.clientX-c.x,e.clientY-c.y)<6)return;c.on=true;if(e.cancelable)e.preventDefault();caretAt(e.clientX,e.clientY,d)});
   for(const k of ['pointerup','pointercancel'])d.addEventListener(k,()=>{d._cd=null})}
 function drawCaret(){let c=lay.querySelector('.fcaret');const it=tgtItem(),e=it&&elOf(it.id);
-  if(!e||document.activeElement===e||!stage.classList.contains('scron')){if(c)c.remove();return}
+  if(!e||document.activeElement===e||S.mv&&!S.nat||!stage.classList.contains('scron')){if(c)c.remove();return}
   if(!c)c=el('i','fcaret');if(c.parentNode!==lay)lay.append(c);
   const t=String(it.text||''),p=clamp(S.tgt.pos??t.length,0,t.length),L=lay.getBoundingClientRect(),nd=e.firstChild;let rc=null;
   if(nd&&nd.nodeType===3&&nd.length){const r=document.createRange(),q=Math.min(p,nd.length);if(q>0){r.setStart(nd,q-1);r.setEnd(nd,q);const rs=r.getClientRects(),z=rs[rs.length-1];if(z)rc={x:z.right,y:z.top,h:z.height}}else{r.setStart(nd,0);r.setEnd(nd,1);const z=r.getClientRects()[0];if(z)rc={x:z.left,y:z.top,h:z.height}}}
@@ -1583,14 +1601,14 @@ function drawCaret(){let c=lay.querySelector('.fcaret');const it=tgtItem(),e=it&
 function textPos(it,cx,cy){const e=elOf(it.id),nd=e&&e.firstChild,t=String(it.text||'');if(!nd||nd.nodeType!==3||cx==null)return t.length;const rg=document.createRange(),gs=segG?[...segG.segment(nd.data)].map(q=>[q.index,q.index+q.segment.length]):[...nd.data].map((c,i)=>[i,i+1]);
   let best=1e12,pos=t.length;for(const [a,b] of gs){rg.setStart(nd,a);rg.setEnd(nd,b);for(const q of rg.getClientRects()){const dy=cy<q.top?q.top-cy:cy>q.bottom?cy-q.bottom:0;for(const [x,p] of [[q.left,a],[q.right,b]]){const d=dy*1e4+Math.abs(cx-x);if(d<best){best=d;pos=p}}}}return Math.min(pos,t.length)}
 function scrAt(cx,cy){const w=scr.getBoundingClientRect();scr.style.paddingLeft=Math.max(0,cx-w.left-4)+'px';scr.style.paddingTop=Math.max(0,cy-w.top-12)+'px'}
-function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:textPos(it,cx,cy)};cleanEmpty(pg);if(cx!=null&&document.activeElement!==scr)scrAt(cx,cy);scrSync();scr._noF=0;scr.focus({preventScroll:true});drawCaret()}
-function pickText(it){scr._noF=Date.now();S.tgt={id:it.id,pos:null};if(document.activeElement===scr)scr.blur();cleanEmpty(cur());scrSync();drawCaret()}
+function openText(it,cx,cy){const pg=cur();if(S.sel&&!S.sel.tf)clearSel();S.tgt={id:it.id,pos:textPos(it,cx,cy)};cleanEmpty(pg);if(cx!=null&&document.activeElement!==scr)scrAt(cx,cy);scrSync();S.mv=false;setMv(false);scr._noF=0;scr.focus({preventScroll:true});drawCaret()}
+function pickText(it){if(S.sel&&S.sel.tf&&S.sel.one===it)setMv(true);scr._noF=Date.now();S.mv=true;S.tgt={id:it.id,pos:null};if(document.activeElement===scr)scr.blur();cleanEmpty(cur());scrSync();drawCaret()}
 function newBox(pt){const pg=cur();cleanEmpty(pg);const x=Math.round(clamp(pt.x,10,W-160)),it={id:'it'+rid(),type:'text',x,y:Math.round(clamp(pt.y-cfg.size*.7,0,pg.h-40)),size:cfg.size,font:cfg.font,color:S.txtC,text:'',w:boxW(x)};
-  pg.items.push(it);lay.append(itemEl(it));S.tgt={id:it.id,pos:0};scrSync();return it}
+  pg.items.push(it);lay.append(itemEl(it));S.mv=false;S.tgt={id:it.id,pos:0};scrSync();return it}
 function tgtInsert(str){if(!str)return;if(!scr._kb){const k=scratchSign(str);if(k===''){bb_('drop');return}str=k;if(hovScratch(str)){bb_('drop ลอย');return}}if(/^\s*[.\u00b7,'`·•\-]\s*$/.test(str)&&Date.now()-(scr._tapAt||0)<2000&&(scr._ink||0)<=(scr._tapAt||0))return;const pg=cur();if(!pg||!pg.loaded)return;let it=tgtItem();const now=Date.now();
   if(!it||now-(S.tgt.lt||0)>1500)snap();
   if(!it){const p0=scr._p||{x:140,y:160};if(S.tool==='text')it=newBox(p0);else it=createLine(p0)}
-  scr._ins=now;const g=S.tgt;g.lt=now;
+  scr._ins=now;if(S.mv)setMv(false);const g=S.tgt;g.lt=now;
   if(str==='\n'&&it.ln){const nx=ensureNext(it);if(nx&&nx.type==='text'){S.tgt={id:nx.id,pos:String(nx.text||'').length,lt:now}}drawCaret();return}
   const t=String(it.text||''),p=clamp(g.pos??t.length,0,t.length);
   /* separate words written with the pen; letters typed on a keyboard are joined as typed */
@@ -1605,8 +1623,10 @@ function tgtMove(k){const it=tgtItem();if(!it)return;const t=String(it.text||'')
   let i=b.findIndex(v=>v>=p);if(i<0)i=b.length-1;S.tgt.pos=k==='Home'?0:k==='End'?t.length:b[clamp(i+(k==='ArrowLeft'?-1:1),0,b.length-1)];drawCaret()}
 /* the catcher itself is always empty, so backspace and arrows must be read from the key, not from the edit */
 scr.addEventListener('keydown',e=>{scr._key=Date.now();if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Backspace'){e.preventDefault();if(scr.textContent)scrFlush();tgtDelete()}else if(/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();tgtMove(e.key)}});
-/* Scribble writes its text into the catcher itself and finds it there again; the app copies what is new to the active row. The catcher is emptied only after it has lost
-   the focus (a finger tap outside, scrolling). Refusing or removing the text at once left iOS with a writing session that never matched the page. */
+/* The catcher stays EMPTY: text is taken over in beforeinput and never lands in it. From v12.6 to v13.2 it was left there, invisible, right where the pen writes: Scribble then
+   selected it (grey bar + iPad's cut/copy menu), replaced it (letters vanished) and converted letter by letter because it took the writing for a correction of that text.
+   scrFlush is only for text that gets in another way; scrTidy removes such leftovers at once. */
+let tidyT=0;function scrTidy(){clearTimeout(tidyT);tidyT=setTimeout(()=>{if(scr._comp)return scrTidy();if(!scr.textContent)return;if(scr.textContent!==scr._seen)scrFlush();scr._seen='';scr.textContent='';bb_('ล้างช่อง')},300)}
 function scrFlush(){const A=scr._seen||'',B=scr.textContent.replace(/\u00a0/g,' ');if(A===B)return;scr._seen=B;let p=0,q=0;const m=Math.min(A.length,B.length);while(p<m&&A[p]===B[p])p++;while(q<m-p&&A[A.length-1-q]===B[B.length-1-q])q++;
   const rem=A.slice(p,A.length-q),add=B.slice(p,B.length-q);
   /* Scribble removed letters itself (its own scratch-out): remove them from the row too, unless the app has just done so */
@@ -1619,12 +1639,11 @@ function scrClear(){if(document.activeElement===scr)return;scr._seen='';if(scr.t
 /* The field keeps the focus while the pen is in use. v12.6 and v13 took it away on a timer, but iOS does not tell the page about most strokes of a Scribble session, so it was
    taken away in the middle of writing, and both freeze reports end right after that. Now only a finger (tap outside, scrolling, tools) or the watch below ends a session. */
 scr.addEventListener('beforeinput',e=>{if(!e.cancelable)return;const t=e.inputType||'';
-  if(!scr._kb&&/^insert(Text|ReplacementText)$/.test(t))return;
   if(/^insert(Text|ReplacementText|FromPaste|FromDrop)$/.test(t)){const v=e.data!=null?e.data:e.dataTransfer?e.dataTransfer.getData('text/plain'):'';e.preventDefault();tgtInsert(v)}
   else if(t==='insertParagraph'||t==='insertLineBreak'){e.preventDefault();tgtInsert('\n')}
   else if(t==='deleteContentBackward'){e.preventDefault();if(!killed())tgtDelete()}
   else if(t.startsWith('delete')||t.startsWith('format')||t==='historyUndo'||t==='historyRedo')e.preventDefault()});
-scr.addEventListener('input',e=>{if(e.isComposing)return;scrFlush()});
+scr.addEventListener('input',e=>{if(e.isComposing)return;scrFlush();scrTidy()});
 scr.addEventListener('compositionend',()=>{scr._comp=0;setTimeout(scrFlush,0)});
 /* the pen lands on the catcher: remember where (a new line starts there) and put its caret under the pen so iOS never scrolls away */
 /* Writing always goes on in the active row, wherever the pen lands. A new row/box needs an intent: touch and wait until the box appears
@@ -1675,7 +1694,7 @@ function scratchSign(str){const k=scr._kz||0,n=Date.now(),d=n-k;if(!k||d>6000)re
 const over2=(a,b)=>{const m=q=>{const x=q.map(p=>p[0]);return[Math.min(...x),Math.max(...x)]},[a0,a1]=m(a),[b0,b1]=m(b),o=Math.min(a1,b1)-Math.max(a0,b0);return o>.6*Math.max(a1-a0,b1-b0)&&o>20};
 let HV=[];
 function hovScratch(str){const n=Date.now(),q=HV.filter(p=>n-p[2]<3500);if(str.trim().length!==1||q.length<12||n-(scr._down||0)<1200)return false;const it=tgtItem(),xs=q.map(p=>p[0]);if(Math.max(...xs)-Math.min(...xs)<(it?it.size:cfg.size)*LH*S.s*1.1)return false;HV=[];return scratch(q,true)}
-scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){scr._down=Date.now();scr._noF=0}SC=e.pointerType==='pen'?{id:e.pointerId,t:Date.now(),q:[[e.clientX,e.clientY]]}:null},true);
+scr.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){if(S.mv)setMv(false);scr._down=Date.now();scr._noF=0}SC=e.pointerType==='pen'?{id:e.pointerId,t:Date.now(),q:[[e.clientX,e.clientY]]}:null},true);
 scr.addEventListener('pointermove',e=>{if(!SC||e.pointerId!==SC.id)return;const c=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const p of c.length?c:[e])SC.q.push([p.clientX,p.clientY]);if(scr._kb&&SC.q.length>5&&Math.hypot(e.clientX-SC.q[0][0],e.clientY-SC.q[0][1])>12){scr._kb=0;scrClear()}},true);
 for(const k of ['pointerup','pointercancel'])scr.addEventListener(k,e=>{const c=SC;if(!c||e.pointerId!==c.id)return;SC=null;{/* a scratch lifted half-way: join it with the piece just before */const n=Date.now(),v=scr._sq;scr._sq=null;if(scratch(c.q))c.ok=1;else if(v&&c.t-v.t<450&&c.q.length>3&&over2(v.q,c.q)&&scratch(v.q.concat(c.q)))c.ok=1;else scr._sq={q:c.q,t:n}}});
 /* the pen hovering above the page: noted for the freeze report, and used by the palm cover and the watch below */
@@ -1687,7 +1706,7 @@ addEventListener('pointermove',e=>{if(e.pointerType!=='pen'||e.buttons||e.pressu
    before it lands; without hover (older iPads) it is never switched on. Finger taps work through it (they are handled by the stage). */
 const palm=$('#palm');let palmY=-1e9,palmT=0;
 const palmAll=()=>{palmY=-1e9;palm.style.top='0';palm.classList.add('on')};
-function palmAt(y){clearTimeout(palmT);palmT=setTimeout(palmAll,3000);if(Math.abs(y-palmY)<4&&palm.classList.contains('on'))return;palmY=y;const r=wrap.getBoundingClientRect(),top=y-r.top+45;palm.classList.toggle('on',top<r.height);palm.style.top=Math.max(0,top)+'px'}
+function palmAt(y){clearTimeout(palmT);/* long strokes give no hover for seconds: keep the place open that long; and do not move the layer for every small step */palmT=setTimeout(palmAll,6000);if(palm.classList.contains('on')&&y<palmY+12&&y>palmY-60)return;palmY=y;const r=wrap.getBoundingClientRect(),top=y-r.top+45;palm.classList.toggle('on',top<r.height);palm.style.top=Math.max(0,top)+'px'}
 /* a pen stroke never belongs to the cover: step aside at once */
 palm.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;bb_('ปากกาโดนแผ่นกัน');palmY=-1e9;palm.classList.remove('on')});
 /* Watch for the freeze: the pen is around (it shows only as a few hover moves when it lifts between strokes), but no touch and no text has arrived for a while.
@@ -1710,7 +1729,7 @@ let PT=null;
 scr.addEventListener('touchstart',e=>{const t=e.touches[0];PT=e.touches.length===1&&t.touchType==='stylus'&&document.activeElement===scr&&Date.now()-(scr._ink||0)>2500?{x:t.clientX,y:t.clientY,t:performance.now()}:null},{passive:true});
 scr.addEventListener('touchend',e=>{const p=PT,t=e.changedTouches[0];PT=null;if(p&&t&&!e.touches.length&&performance.now()-p.t<500&&Math.hypot(t.clientX-p.x,t.clientY-p.y)<6&&e.cancelable)e.preventDefault()},{passive:false});
 /* last resort: whatever Scribble leaves in the catcher is moved into the line */
-new MutationObserver(()=>{if(scr.textContent&&scr.textContent!==scr._seen)setTimeout(()=>{if(!scr._comp)scrFlush()},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if(scr.textContent&&scr.textContent!==scr._seen)setTimeout(()=>{if(!scr._comp){scrFlush();scrTidy()}},60)}).observe(scr,{childList:true,characterData:true,subtree:true});
 scr.addEventListener('compositionstart',()=>{scr._comp=1});
 scr.addEventListener('focus',()=>{/* iOS focused the field by itself right after a finger tap that closed or picked a frame: let go again, or the keyboard stays */if(scr._noF&&Date.now()-scr._noF<700){scr._noF=0;bb_('refocus');setTimeout(()=>{if(document.activeElement===scr&&!SC&&!scr._kb)scr.blur()},0);return}const st=stage.scrollTop,sl=stage.scrollLeft;requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-st)>40&&!act){stage.scrollTop=st;stage.scrollLeft=sl}});drawCaret()});
 scr.addEventListener('blur',()=>{scr._kb=0;setTimeout(()=>{if(!S.tfDrag)scrSync();scrClear()},0)});
