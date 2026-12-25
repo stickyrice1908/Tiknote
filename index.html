@@ -85,7 +85,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="lib">
   <header class="lh">
     <div>
-      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v13.6 · 23 ธ.ค. 69</span></div>
+      <div class="brand"><b>Tik</b>Note <span class="ver" id="appVer">v14.1 · 25 ธ.ค. 69</span></div>
       <p>สมุดเขียนมือที่แปลงลายมือเป็นตัวพิมพ์ให้ทันทีที่หยุดเขียน — โหมด Tik เปิดค้างไว้จนกว่าคุณจะเปลี่ยนเครื่องมือเอง <span id="storeNote"></span></p>
     </div>
     <div class="acts"><button class="btn" id="updBtn">ตรวจอัปเดต</button><button class="btn" id="lockBtn" data-menu>รหัสล็อก</button><button class="btn" id="bkBtn" data-menu>สำรองข้อมูล</button><button class="btn" id="pdfNew">นำเข้า PDF</button><button class="btn pri" id="newNb">+ สมุดใหม่</button></div>
@@ -470,8 +470,8 @@ function LocalStore(){
 const LOGW=`const R=[];let last=0,hid=false,tick=Date.now(),hung=0,V='',st=Date.now(),wr=0;
 const db=new Promise((s,j)=>{const q=indexedDB.open('tiknote-log',1);q.onupgradeneeded=()=>q.result.createObjectStore('r');q.onsuccess=()=>s(q.result);q.onerror=()=>j(q.error)});db.catch(()=>{});
 const put=(k,v)=>db.then(d=>{d.transaction('r','readwrite').objectStore('r').put(v,k)}).catch(()=>{});
-const snap=x=>({v:V,at:Date.now(),start:st,ev:R.slice(-70),...x});
-onmessage=e=>{const m=e.data,n=Date.now();if(m.v)V=m.v;if(m.e)R.push([n,m.e]);if(m.frz)put('hang',snap({ms:0}));if(R.length>140)R.splice(0,70);if('hid' in m)hid=m.hid;if(hung){put('hang',snap({ms:n-hung,back:true}));hung=0}last=n};
+const snap=x=>({v:V,at:Date.now(),start:st,ev:R.slice(-300),...x});
+onmessage=e=>{const m=e.data,n=Date.now();if(m.v)V=m.v;if(m.e)R.push([n,m.e]);if(m.frz)put('hang',snap({ms:0}));if(R.length>600)R.splice(0,300);if('hid' in m)hid=m.hid;if(hung){put('hang',snap({ms:n-hung,back:true}));hung=0}last=n};
 setInterval(()=>{const n=Date.now(),gap=n-tick;tick=n;if(gap>3500){last=n;return}if(!last||hid)return;if(!hung&&n-last>5000){hung=last;put('hang',snap({ms:n-last,back:false}))}else if(hung)put('hang',snap({ms:n-hung,back:false}));if(++wr%4===0&&!hung)put('last',snap({ms:0}))},1000)`;
 let LW=null;try{LW=new Worker(URL.createObjectURL(new Blob([LOGW],{type:'text/javascript'})))}catch(e){}
 function bb_(t){if(LW)try{LW.postMessage({e:String(t).slice(0,120)})}catch(e){}}
@@ -515,6 +515,7 @@ async function makeBackup(){
   if(cur()&&cur().loaded)cleanEmpty(cur());flushTik();await flushSave();
   const parts=[],line=o=>parts.push(new Blob([JSON.stringify(o)+'\n']));
   line({t:'tiknote-backup',v:1,at:Date.now()});
+  /* the personal auto-correct list; versions before v14 skip this line */const fx=fixList();if(fx.length)line({t:'fix',list:fx});
   const nbs=await S.store.listNbs();let k=0,np=0,nimg=0;
   for(const nb of nbs){k++;toast(`กำลังสำรองข้อมูล สมุด ${k}/${nbs.length}…`,600000);
     const metas=await S.store.listPages(nb),full=[];
@@ -523,12 +524,12 @@ async function makeBackup(){
     for(const p of full){line({t:'pg',...p,nb:nb.id});np++}
     for(const id of bkBlobIds(nb,full)){try{const b=await getBlob(id);if(b){line({t:'blob',id,type:b.type||'image/jpeg',b64:await b64(b)});nimg++}}catch(e){}}
   }
-  return{blob:new Blob(parts,{type:'application/json'}),nb:nbs.length,pg:np,img:nimg}}
+  return{blob:new Blob(parts,{type:'application/json'}),nb:nbs.length,pg:np,img:nimg,fix:fx.length}}
 async function backupNow(){
   try{const r=await makeBackup();const d=new Date(),p=n=>String(n).padStart(2,'0');
     toast('เตรียมไฟล์สำรองเสร็จแล้ว',3000);
     await S.dl.save({filename:`TikNote-backup-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`,data:r.blob});
-    cfg.lastBk=Date.now();saveCfg();bkNote();toast(`สำรองแล้ว: ${r.nb} สมุด ${r.pg} หน้า รูป ${r.img} ไฟล์`,5000)}
+    cfg.lastBk=Date.now();saveCfg();bkNote();toast(`สำรองแล้ว: ${r.nb} สมุด ${r.pg} หน้า รูป ${r.img} ไฟล์`+(r.fix?` คำแก้ ${r.fix} คำ`:''),5000)}
   catch(e){toast(e&&e.code==='declined'?'ยกเลิกการบันทึกไฟล์':'สำรองข้อมูลไม่สำเร็จ',4000)}}
 
 /* ---------- capabilities ---------- */
@@ -1678,9 +1679,13 @@ function scrFlush(){const A=scr._seen||'',B=scr.textContent.replace(/\u00a0/g,' 
    the ink disappears and no event reaches the page: the writing is lost. So the selection is put back whenever it has left, and checked again each time the pen comes near. */
 /* In every report a scratch is followed by an input event without a type, or by a lone sign (arrow, dash ...). When such a one comes and the app has not deleted anything for it,
    the scratch was missed: try the last pen stroke again with looser rules, or, if iOS kept the stroke to itself, take the place where the pen hovered over typed letters. */
+/* for the report only: size of the missed stroke, and how far its middle lies from the nearest typed text (0 = on it). No note text goes into the log. */
+function strokeInfo(q){const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),mx=(x0+x1)/2,my=(y0+y1)/2;let len=0,b=null;for(let i=1;i<q.length;i++)len+=Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]);
+  for(const it of cur().items){if(it.type!=='text'||!String(it.text||'').trim())continue;const e=elOf(it.id);if(!e)continue;const g=document.createRange();g.selectNodeContents(e);for(const r of g.getClientRects()){const dx=Math.max(r.left-mx,0,mx-r.right),dy=my<r.top?my-r.top:my>r.bottom?my-r.bottom:0,d=Math.hypot(dx,dy);if(!b||d<b[0])b=[d,dx,dy]}}
+  return `w${Math.round(x1-x0)} h${Math.round(y1-y0)} len${Math.round(len)} n${q.length} ห่าง ${b?Math.round(b[1])+','+Math.round(b[2]):'-'}`}
 function signScratch(){const n=Date.now(),k=scr._kz||0,dn=scr._down||0;if(scr._kb||!viaScr()||!tgtItem())return false;
   /* it belongs to a scratch already done */if(dn<=k&&n-k<3500&&(!(scr._kd>k)||n-scr._kd<900))return false;
-  const v=LS;if(v&&v.t>k&&n-v.t<5000&&n-dn<6500){LS=null;if(scratch(v.q,false,true))return true;bb_('เครื่องหมาย ไม่โดนตัวอักษร');return false}
+  const v=LS;if(v&&v.t>k&&n-v.t<5000&&n-dn<6500){LS=null;if(scratch(v.q,false,true))return true;bb_('เครื่องหมาย ไม่โดนตัวอักษร '+strokeInfo(v.q));return false}
   const from=Math.max(n-4500,k,scr._kd||0,(v?v.t:0),scr._ins||0),R=tgtItem().size*LH*S.s;
   for(const it of cur().items){if(it.type!=='text'||!String(it.text||'').trim())continue;const e=elOf(it.id);if(!e||!e.firstChild)continue;const g=document.createRange();g.selectNodeContents(e);const rs=[...g.getClientRects()];
     const q=HV.filter(h=>h[2]>from&&rs.some(r=>h[0]>r.left-4&&h[0]<r.right+4&&h[1]>r.top-R*.15&&h[1]<r.bottom+R*.15));if(!q.length)continue;
@@ -1731,8 +1736,11 @@ function scratch(q,hv,force){if(q.length<6)return false;let miss='';const pg=cur
     const nx=turns(xs,Math.max(9,R*.45)),ny=turns(ys,Math.max(5,R*.2)),back=xs[xs.length-1]-xs[0]<-.4*w;
     /* there-and-back-and-there along a word (two turns) counts when it is wide and flat; letters written there are narrower */
     const flat=nx===2&&!hv&&w>R*1.7&&h<R*1.1&&len>2.3*w;
+    /* v14, easier on request: the shape decides, not the size. A scratch is much wider than high; letters with as many turns (z, s, ร, ส, ฏ) are about as high as wide.
+       two turns: from about one letter wide; one turn (there and back): only long and very flat; small scratches over one letter: smaller swings count */
+    const ez=!hv&&(nx>=2&&w>R*.9&&h<w*.42&&len>2.1*w||nx===1&&w>R*2.2&&h<w*.2&&len>1.75*w||h<w*.75&&len>2.5*w&&turns(xs,Math.max(7,R*.3))>=3);
     /* force: Scribble itself took this stroke for a scratch or a sign; then doubling back over letters is enough */
-    if(!(force&&len>1.5*Math.max(w,h)||nx>=3&&len>2.6*w||flat||ny>=(back?3:5)&&len>(back?1.1:1.4)*w&&h<=R*2.2)){if(nx>1||ny>1||len>1.5*Math.max(w,h))miss=`nx${nx} ny${ny} w${Math.round(w)} h${Math.round(h)} len${Math.round(len)} R${Math.round(R)}`;continue}
+    if(!(force&&len>1.5*Math.max(w,h)||nx>=3&&len>2.6*w||flat||ez||ny>=(back?3:5)&&len>(back?1.1:1.4)*w&&h<=R*2.2)){if(nx>1||ny>1||len>1.5*Math.max(w,h))miss=`nx${nx} ny${ny} w${Math.round(w)} h${Math.round(h)} len${Math.round(len)} R${Math.round(R)}`;continue}
     const rg=document.createRange(),t=it.text,G=(segG?[...segG.segment(t)].map(s=>[s.index,s.index+s.segment.length]):[...t].map((c,i)=>[i,i+1])).map(([a,z])=>{rg.setStart(nd,a);rg.setEnd(nd,z);const c=[...rg.getClientRects()].find(c=>c.width)||rg.getBoundingClientRect();return{a,z,l:c.left,r:c.right,m:(c.left+c.right)/2,t:c.top,b:c.bottom}});
     let best=null;for(const g of G){const d=my<g.t?g.t-my:my>g.b?my-g.b:0;if(!best||d<best.d)best={d,t:g.t}}
     const row=G.filter(g=>Math.abs(g.t-best.t)<R*.5),hit=row.filter(g=>g.m>x0-2&&g.m<x1+2&&t.slice(g.a,g.z)!=='\n');if(!hit.length)continue;
@@ -2088,21 +2096,23 @@ const LocalLock={doc:()=>({
   delete:async()=>localStorage.removeItem('tiknote.lock'),
   onSnapshot:()=>()=>{}})};
 async function restoreBackup(file){
-  const rd=file.stream().pipeThrough(new TextDecoderStream()).getReader();let buf='',head=false;const n={nb:0,pg:0,img:0};
+  const rd=file.stream().pipeThrough(new TextDecoderStream()).getReader();let buf='',head=false;const n={nb:0,pg:0,img:0,fix:0};
   const handle=async l=>{if(!l.trim())return;const o=JSON.parse(l),t=o.t;delete o.t;
     if(t==='tiknote-backup'){head=true;return}if(!head)throw{code:'format'};
-    if(t==='nb'){await S.store.putNbRaw(o);n.nb++;toast(`กำลังกู้คืน สมุด ${n.nb}…`,600000)}
+    /* same word in both: the file wins, as with notebooks; other words stay */
+    if(t==='fix'){const c=cfg.fix&&typeof cfg.fix==='object'?cfg.fix:{};for(const e of Array.isArray(o.list)?o.list:[]){if(!Array.isArray(e))continue;const [w,r]=e;if(typeof w!=='string'||typeof r!=='string'||!w||!r||w===r||w==='__proto__')continue;c[w]=r;n.fix++}cfg.fix=c;saveCfg()}
+    else if(t==='nb'){await S.store.putNbRaw(o);n.nb++;toast(`กำลังกู้คืน สมุด ${n.nb}…`,600000)}
     else if(t==='pg'){await S.store.putPgRaw(o);n.pg++}
     else if(t==='blob'){const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await S.store.putBlob(o.id,new Blob([u],{type:o.type||'image/jpeg'}));BURL.delete(o.id);n.img++}};
   for(;;){const{done,value}=await rd.read();if(value){buf+=value;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);await handle(l)}}if(done)break}
   await handle(buf);if(!head)throw{code:'format'};return n}
 $('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{toast('กำลังกู้คืน…',600000);const n=await restoreBackup(f);await loadShelf();toast(`กู้คืนแล้ว: ${n.nb} สมุด ${n.pg} หน้า รูป ${n.img} ไฟล์`,6000)}
+  try{toast('กำลังกู้คืน…',600000);const n=await restoreBackup(f);await loadShelf();toast(`กู้คืนแล้ว: ${n.nb} สมุด ${n.pg} หน้า รูป ${n.img} ไฟล์`+(n.fix?` คำแก้ ${n.fix} คำ`:''),6000)}
   catch(err){await loadShelf();toast(err&&err.code==='format'?'ไฟล์นี้ไม่ใช่ไฟล์สำรองของ TikNote':'กู้คืนไม่สำเร็จ — ลองใหม่อีกครั้ง',5000)}};
 function bkNote(){const t=cfg.lastBk?new Date(cfg.lastBk).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):null;
   $('#storeNote').textContent='· เก็บไว้ในเครื่องนี้ · '+(t?'สำรองล่าสุด '+t:'ยังไม่เคยสำรองข้อมูล');
   $('#bkBtn').classList.toggle('warn',!cfg.lastBk||Date.now()-cfg.lastBk>7*864e5)}
-$('#bkBtn').onclick=e=>menu(e.currentTarget,[['สำรองข้อมูลทั้งหมด (บันทึกเป็นไฟล์)',backupNow],['กู้คืนจากไฟล์สำรอง…',()=>confirmDlg('กู้คืนจากไฟล์สำรอง','สมุดในไฟล์จะถูกเพิ่มเข้ามา ถ้ามีสมุดเดียวกันอยู่แล้วจะถูกแทนที่ด้วยฉบับในไฟล์ สมุดอื่นไม่ถูกแตะ','เลือกไฟล์',()=>$('#fRestore').click())]]);
+$('#bkBtn').onclick=e=>menu(e.currentTarget,[['สำรองข้อมูลทั้งหมด (บันทึกเป็นไฟล์)',backupNow],['กู้คืนจากไฟล์สำรอง…',()=>confirmDlg('กู้คืนจากไฟล์สำรอง','สมุดในไฟล์จะถูกเพิ่มเข้ามา ถ้ามีสมุดเดียวกันอยู่แล้วจะถูกแทนที่ด้วยฉบับในไฟล์ สมุดอื่นไม่ถูกแตะ คำในสมุดคำแก้อัตโนมัติจะถูกเพิ่มเข้ามาด้วย','เลือกไฟล์',()=>$('#fRestore').click())]]);
 
 /* ---------- passcode lock ---------- */
 const LKEY='tiknote.unlock';
